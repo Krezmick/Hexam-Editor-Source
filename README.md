@@ -356,7 +356,7 @@ One function, `TetsuTSA`, is built in a way that cannot be shown as text.
 
 ## The mods that come packaged
 
-A few of these mods required changes to .exe in order to work (Broken things stay & View toggle unlocked). These also act as example mods. 
+A few of these mods required changes to Sudeki.exe in order to work (Broken things stay & View toggle unlocked). These also act as example mods. 
 Drop them on the Mods page and apply, with the game closed.
 
 **Broken things stay** (*No destruction fade* on the Launcher page). The pieces of barrels, crates and pots lie where they fell
