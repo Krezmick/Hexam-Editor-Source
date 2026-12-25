@@ -354,8 +354,9 @@ change; test with a save from before that scene.
 
 One function, `TetsuTSA`, is built in a way that cannot be shown as text.
 
-## The mods that come along
+## The mods that come packaged
 
+A few of these mods required changes to .exe in order to work (Broken things stay & View toggle unlocked). These also act as example mods. 
 Drop them on the Mods page and apply, with the game closed.
 
 **Broken things stay** (*No destruction fade* on the Launcher page). The pieces of barrels, crates and pots lie where they fell
@@ -390,7 +391,7 @@ functions `Emote_Load` and `Emote_Name` on the Scripts page. The mod changes
 `OnZoneLoad`, `OnLoadGame` and `PostGameStart`; another mod that changes the same
 three needs the line `start Emote_Watch();` at their end.
 
-## Physics
+## Physics?
 
 The game has no physics engine: no rigid bodies, no ragdolls. What moves follows
 animations and a few numbers. These can be changed:
