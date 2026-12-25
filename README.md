@@ -15,6 +15,18 @@ One program, nothing to install, no internet connection needed.
 Windows may warn about an unknown program, because it is not signed.
 The full source code is included.
 
+## Build
+
+`go build -ldflags "-H windowsgui -s -w" -o HexamEditor.exe .` with Go 1.24 or
+later. There are no other dependencies. `go test .` runs the tests. Set
+`SUDEKI_EXE` to the path of `Sudeki.exe` to test the program changes as well,
+
+## Good to know
+
+- Texts can only use characters that the game's fonts contain.
+- Models, animations, scripts and the written dialogue cannot be edited here. A
+  changed file of any kind can still be carried in a pack.
+
 ## What is changed in the game folder
 
 | File | What happens |
@@ -527,18 +539,6 @@ Maps, Textures, Sounds, XML files and All files are shown as folders. The game's
 have none, so the folders are made from the names: `SUI_Monster_Grotesque.sqx`
 is in Textures, Menus (SUI), Monster. Search looks through the open folder and
 everything below it.
-
-## Good to know
-
-- Texts can only use characters that the game's fonts contain.
-- Models, animations, scripts and the written dialogue cannot be edited here. A
-  changed file of any kind can still be carried in a pack.
-
-## Build
-
-`go build -ldflags "-H windowsgui -s -w" -o HexamEditor.exe .` with Go 1.24 or
-later. There are no other dependencies. `go test .` runs the tests. Set
-`SUDEKI_EXE` to the path of `Sudeki.exe` to test the program changes as well,
 and `SUDEKI_SAVE` to the path of a `sudeki.fish` to test the save editor with it,
 and `SUDEKI_SOUND` to a folder with `.xwb` files to test the sounds.
 `runtime/build.sh` builds `d3d9.dll` with MinGW-w64, and `runtime/test.py` tests it.
