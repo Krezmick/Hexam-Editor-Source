@@ -1,0 +1,8 @@
+# Sudeki mod. Open it with Hexam Editor.
+[mod]
+name = "Broken things stay"
+id = broken-things-stay
+author = "Hexam Editor"
+version = 1.1
+description = "The pieces of broken barrels, crates and pots stay on the ground until you leave the area. Loot works as always."
+needs = debris

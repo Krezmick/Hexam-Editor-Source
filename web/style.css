@@ -1,0 +1,320 @@
+/* Two halves, like the game's two worlds: a dusk-violet rail and a cool
+   daylight work area. Gold means one thing only: changed by the mod you edit.
+   Violet means changed by another mod that is switched on. */
+:root {
+  --dusk: #2b2344; --dusk2: #3a3159; --duskText: #cfc8e2;
+  --day: #edf1f0; --sheet: #fbfcfc; --line: #cbd4d2; --ink: #231d33; --soft: #5a5f6b;
+  --teal: #0b6f6c; --teal2: #d7e9e7; --gold: #e9b949; --goldBg: #fdf3d6; --goldInk: #6d4c00; --bad: #a3262a;
+  --other: #7a5fc0; --otherBg: #ece6f9; --otherInk: #4d3590;
+  --line2: #e4eae8; --field: #fff; --main: #0b6f6c; --main2: #095856; --check: #dfe5e4; --keyGold: #f8e2a4; --keyOther: #d9cdf3;
+  --body: "Segoe UI", "Noto Sans", system-ui, sans-serif;
+  --head: Bahnschrift, "DIN Alternate", "Roboto Condensed", "Segoe UI Semibold", sans-serif;
+}
+html { color-scheme: light }
+html.dark { color-scheme: dark;
+  --dusk: #141417; --dusk2: #2c2d31; --duskText: #b7b8be;
+  --day: #202124; --sheet: #292a2e; --line: #46484e; --line2: #37393e; --ink: #e8e9ec; --soft: #a6a8af; --field: #18191b;
+  --teal: #63cbc4; --teal2: #333b3d; --main: #0e7a76; --main2: #13908b; --gold: #e0ae3f; --goldBg: #413a28; --goldInk: #efcf82; --bad: #ff9a96;
+  --other: #a88ce8; --otherBg: #3a3648; --otherInk: #cfc3f5; --check: #3a3c41; --keyGold: #7d6424; --keyOther: #5d4a90;
+}
+* { box-sizing: border-box }
+html, body { height: 100%; margin: 0 }
+body { display: grid; grid-template-columns: 196px minmax(0, 1fr); background: var(--day); color: var(--ink); font: 14px/1.45 var(--body) }
+button, input, select, textarea { font: inherit; color: inherit }
+button { cursor: pointer }
+:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px }
+h1, h2, h3 { font-family: var(--head); font-weight: 600; margin: 0; line-height: 1.2 }
+h1 { font-size: 26px } h2 { font-size: 18px } h3 { font-size: 15px }
+p { margin: 0; max-width: 72ch }
+a { color: var(--teal) }
+
+#rail { background: var(--dusk); color: var(--duskText); display: flex; flex-direction: column; padding: 18px 0 14px }
+#rail .mark { display: flex; align-items: center; gap: 10px; padding: 0 16px 22px; font: 600 18px var(--head); color: #fff; white-space: nowrap }
+#rail .mark img { width: 38px; height: 38px; margin: -4px 0; flex: none }
+#rail .mark .night, html.dark #rail .mark .day { display: none }
+html.dark #rail .mark .night { display: block }
+#rail button { display: block; width: 100%; text-align: left; border: 0; background: none; color: inherit; padding: 10px 16px; font: 16px var(--head) }
+#rail button:hover { background: var(--dusk2); color: #fff }
+#rail button[aria-current] { background: var(--day); color: var(--ink) }
+#rail b { font-weight: 400; opacity: .75; margin-left: 4px }
+#rail .foot { margin-top: auto }
+#rail .foot button { font: 13px var(--body) }
+#rail :focus-visible { outline-color: var(--gold); outline-offset: -2px }
+
+#side { display: grid; grid-template-rows: auto auto minmax(0, 1fr); min-width: 0; height: 100vh }
+#bar { display: flex; align-items: center; gap: 10px; padding: 10px 20px; border-bottom: 1px solid var(--line) }
+#bar label { color: var(--soft) }
+#bar select { max-width: 280px }
+#barNote { margin-left: auto; color: var(--soft); text-align: right }
+#page { overflow: auto; padding: 18px 20px 40px; outline: 0; min-width: 0 }
+
+button.plain, button.main, .btn { border: 1px solid var(--line); background: var(--sheet); border-radius: 4px; padding: 6px 12px; text-decoration: none; color: var(--ink); display: inline-block; white-space: nowrap }
+button.plain:hover, .btn:hover { border-color: var(--teal) }
+button.main { background: var(--main); border-color: var(--main); color: #fff }
+button.main:hover { background: var(--main2) }
+button:disabled { opacity: .45; cursor: default }
+button.link { border: 0; background: none; color: var(--teal); padding: 2px 0; text-decoration: underline; text-align: left }
+button.danger { color: var(--bad) }
+input, select, textarea { background: var(--sheet); border: 1px solid var(--line); border-radius: 4px; padding: 5px 8px; min-width: 0 }
+input[type=checkbox] { width: 17px; height: 17px; accent-color: var(--teal); margin: 0; vertical-align: -3px }
+input[type=range] { appearance: none; padding: 0; height: 24px; border: 0; background: none; cursor: pointer }
+input[type=range]::-webkit-slider-runnable-track { height: 4px; background: var(--line) }
+input[type=range]::-webkit-slider-thumb { appearance: none; width: 6px; height: 22px; margin-top: -9px; border: 0; border-radius: 0; background: var(--teal) }
+input[type=range]::-moz-range-track { height: 4px; background: var(--line) }
+input[type=range]::-moz-range-thumb { width: 6px; height: 22px; border: 0; border-radius: 0; background: var(--teal) }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 0 18px; border-bottom: 1px solid var(--line); margin-bottom: 14px }
+.tabs button { border: 0; background: none; padding: 6px 0 8px; font: 15px var(--head); color: var(--soft); border-bottom: 3px solid transparent; margin-bottom: -1px }
+.tabs button[aria-selected=true] { color: var(--ink); border-color: var(--teal) }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px }
+.tools input[type=search] { width: 260px }
+.note { color: var(--soft) }
+.split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start }
+.split.open { grid-template-columns: minmax(0, 1fr) minmax(340px, 420px) }
+.scroll { overflow: auto; max-height: calc(100vh - 190px); border: 1px solid var(--line); background: var(--sheet) }
+
+table { border-collapse: separate; border-spacing: 0; width: 100%; font-variant-numeric: tabular-nums }
+th { position: sticky; top: 0; z-index: 2; background: var(--teal2); text-align: right; font: 600 13px var(--head); padding: 7px 10px; vertical-align: bottom; border-bottom: 1px solid var(--line) }
+th button { border: 0; background: none; padding: 0; font: inherit; text-align: inherit; border-bottom: 1px dotted var(--teal) }
+th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--sheet); min-width: 170px }
+th:first-child { background: var(--teal2); z-index: 3 }
+td { border-bottom: 1px solid var(--line2); padding: 3px 6px; text-align: right; height: 34px }
+tr.on td:first-child, tr:hover td:first-child { background: var(--teal2) }
+td .who { border: 0; background: none; padding: 0; text-align: left; font-weight: 600 }
+td .who small { display: block; font-weight: 400; color: var(--soft) }
+td input, td select { width: 100%; min-width: 74px; max-width: 150px; text-align: right; border-color: transparent; background: transparent; padding: 3px 6px }
+td select { text-align: left; min-width: 130px }
+td select { max-width: 230px }
+td:has(select) .was { text-align: left }
+th:has(+ th) { white-space: normal }
+td input:hover, td select:hover { border-color: var(--line) }
+td input:focus, td select:focus { background: var(--field); border-color: var(--teal) }
+.changed input, .changed select, .changed textarea { background: var(--goldBg) !important; box-shadow: inset 3px 0 0 var(--gold) }
+.was { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: var(--goldInk); padding: 0 6px }
+.was button { border: 0; background: none; padding: 0; margin-left: 6px; color: var(--teal); text-decoration: underline; font-size: 12px }
+
+aside { border: 1px solid var(--line); background: var(--sheet); max-height: calc(100vh - 190px); overflow: auto }
+aside > header { position: sticky; top: 0; background: var(--sheet); padding: 12px 14px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: start; gap: 8px; z-index: 1 }
+aside > header small { display: block; color: var(--soft) }
+aside details { border-top: 1px solid var(--line2) }
+aside details details { margin-left: 12px; border-left: 2px solid var(--teal2) }
+aside summary { padding: 6px 12px; cursor: pointer; font-weight: 600 }
+aside summary i { font-style: normal; font-weight: 400; color: var(--goldInk); margin-left: 6px }
+.fld { display: grid; grid-template-columns: minmax(0, 1fr) 156px; gap: 2px 10px; align-items: center; padding: 4px 12px }
+.fld label { overflow-wrap: anywhere }
+.fld .was, .fld .hint { grid-column: 1 / -1; padding: 0 }
+.fld .hint { color: var(--soft); font-size: 12px }
+.fld input, .fld select { width: 100% }
+.fld input[type=checkbox] { width: 17px; justify-self: start }
+.fld.wide { grid-template-columns: 1fr }
+.fld code { font-size: 12px; color: var(--soft); overflow-wrap: anywhere; max-height: 40px; overflow: hidden }
+
+.texts { display: grid; gap: 8px; max-width: 900px }
+.texts > div { display: grid; grid-template-columns: 90px 1fr; gap: 4px 10px; align-items: start }
+.texts span { color: var(--soft); padding-top: 5px }
+.texts textarea { width: 100%; resize: vertical; field-sizing: content; min-height: 32px }
+.texts .was { grid-column: 2 }
+
+.list { background: var(--sheet); border: 1px solid var(--line) }
+.list > * { border-top: 1px solid var(--line2) }
+.list > *:first-child { border-top: 0 }
+.file { display: flex; gap: 12px; width: 100%; padding: 6px 12px; background: none; border-width: 1px 0 0; border-color: var(--line2); text-align: left }
+.file:hover { background: var(--teal2) }
+.file span:first-child { flex: 1; overflow-wrap: anywhere }
+.file .dot { color: var(--goldInk) }
+.pics { display: grid; grid-template-columns: 1fr; gap: 10px; padding: 14px }
+.pics img { max-width: 100%; image-rendering: auto; border: 1px solid var(--line); background: repeating-conic-gradient(var(--check) 0 25%, var(--field) 0 50%) 0 0/16px 16px }
+
+.mod { display: grid; grid-template-columns: 34px 26px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 12px 14px }
+.mod .ord { display: grid; gap: 2px }
+.mod .ord button { border: 0; background: none; line-height: 1; padding: 3px 6px; color: var(--soft) }
+.mod.off h3, .mod.off p { opacity: .6 }
+.mod p { color: var(--soft) }
+.mod .acts { display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: end; max-width: 270px }
+.mod .err { color: var(--bad) }
+.gap { margin-top: 26px }
+.stack { display: grid; gap: 12px }
+.report { border-left: 4px solid var(--teal); padding: 4px 0 4px 14px }
+.report.bad { border-color: var(--bad) } .report.warn { border-color: var(--gold) }
+.report ul { margin: 4px 0 0; padding-left: 18px }
+.drop { outline: 3px dashed var(--teal); outline-offset: -8px }
+
+.set { display: grid; grid-template-columns: 230px 220px minmax(0, 60ch); gap: 8px 18px; align-items: center; max-width: 1100px }
+.set > p { color: var(--soft) }
+.set input:not([type=checkbox]), .set select { width: 100% }
+.set .checks { display: flex; flex-wrap: wrap; gap: 4px 14px }
+.set .crashes { grid-column: 2 / -1; max-width: 640px }
+pre.report { max-height: 60vh; overflow: auto; font: 12.5px/1.5 Consolas, monospace; white-space: pre-wrap; margin: 0 }
+.pair { display: flex; gap: 6px; align-items: center }
+
+dialog { border: 1px solid var(--line); border-radius: 6px; padding: 0; width: min(620px, 94vw); background: var(--day); color: var(--ink) }
+dialog.big { width: min(980px, 96vw) }
+dialog::backdrop { background: #2b2344a6 }
+dialog form { padding: 20px; display: grid; gap: 12px }
+dialog textarea.src { width: 100%; height: 56vh; font: 13px/1.5 Consolas, "Cascadia Mono", monospace; white-space: pre; overflow: auto }
+dialog .row { display: grid; gap: 3px }
+dialog .row input { width: 100% }
+dialog footer { display: flex; justify-content: end; gap: 10px; align-items: center }
+dialog .msg { color: var(--bad); margin-right: auto }
+.dirs { max-height: 260px; overflow: auto }
+.dirs button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 5px 12px }
+.dirs button:hover { background: var(--teal2) }
+
+#toasts { position: fixed; right: 20px; bottom: 20px; display: grid; gap: 8px; z-index: 9; max-width: 440px }
+#toasts div { background: #2b2344; border: 1px solid transparent; color: #fff; padding: 10px 14px; border-radius: 4px }
+#toasts div.bad { background: #a3262a; border-color: #a3262a }
+@media (max-width: 900px) {
+  body { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr) }
+  #rail { flex-direction: row; padding: 0; align-items: center; overflow: auto }
+  #rail .mark { padding: 8px 12px } #rail .mark span { display: none }
+  #rail button { width: auto; white-space: nowrap } #rail .foot { margin: 0 }
+  #side { height: auto; min-height: 0 } #bar { flex-wrap: wrap }
+  .split.open, .set { grid-template-columns: 1fr }
+  .mod { grid-template-columns: 34px 26px 1fr } .mod .acts { grid-column: 3; justify-content: start }
+}
+
+.sets { display: flex; gap: 0; margin-bottom: 10px }
+.sets:empty { display: none }
+.sets button { border: 1px solid var(--line); background: var(--sheet); padding: 5px 14px; margin-left: -1px }
+.sets button:first-child { border-radius: 4px 0 0 4px; margin: 0 } .sets button:last-child { border-radius: 0 4px 4px 0 }
+.sets button[aria-pressed=true] { background: var(--teal2); font-weight: 600 }
+td input[type=checkbox] { width: 17px; min-width: 17px; margin-right: 8px }
+.changed input[type=checkbox] { outline: 3px solid var(--gold) }
+
+#bar.away { display: none }
+#page { grid-row: 3 }
+#base { grid-row: 2; display: flex; gap: 16px; align-items: center; padding: 10px 20px; background: var(--goldBg); border-bottom: 1px solid var(--gold) }
+#base[hidden] { display: none }
+#base p { margin: 0; max-width: 90ch }
+#base button { flex: none; margin-left: auto }
+#toasts div { overflow-wrap: anywhere }
+.saves { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 22px; align-items: start }
+.slots small, .slots b { display: block }
+.slots .file span:last-child { text-align: right }
+.slots .file[aria-current] { background: var(--teal2); box-shadow: inset 3px 0 0 var(--teal) }
+.savebar { position: sticky; top: -18px; z-index: 3; background: var(--day); padding: 10px 0; margin: -10px 0 0; border-bottom: 1px solid var(--line) }
+.savebar > div { margin-right: auto }
+.money { max-width: 360px }
+.money .fld, .bag .fld { padding-left: 0; padding-right: 0 }
+.heroes { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 16px; align-items: start }
+.hero { border: 1px solid var(--line); background: var(--sheet); padding: 12px 0 }
+.hero h2 { padding: 0 12px 4px }
+.hero h3 { padding: 10px 12px 2px; color: var(--soft) }
+.hero .fld { grid-template-columns: minmax(0, 1fr) 130px }
+.bag { columns: 300px; column-gap: 28px }
+.bag section { break-inside: avoid; padding-bottom: 14px }
+.bag h3 { color: var(--soft) }
+.bag .fld { grid-template-columns: minmax(0, 1fr) 80px }
+.backs { max-width: 640px; margin-top: 8px }
+.backs .file { align-items: baseline }
+.backs .file .note { flex: 1 }
+@media (max-width: 900px) { .saves { grid-template-columns: 1fr } }
+
+.gamma { display: grid; gap: 4px }
+.gamma input { width: 100% }
+.gamma output { font-variant-numeric: tabular-nums }
+.shades { display: flex; height: 14px }
+.shades i { flex: 1 }
+.pad { padding: 10px 12px }
+.snd { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 7px 12px; border-top: 1px solid var(--line) }
+.snd b { display: block; font-weight: 500; overflow-wrap: anywhere }
+.snd small { color: var(--soft) }
+.snd .play { padding: 4px 0; width: 62px }
+.snd .play[aria-pressed=true] { background: var(--main); color: #fff }
+.snd.changed { box-shadow: inset 3px 0 0 var(--gold) }
+.snd .was { display: flex; gap: 10px }
+.snd .was .play { width: auto; padding: 0; border: 0; background: none; color: var(--teal); text-decoration: underline }
+.list .file[aria-current] { background: var(--teal2); box-shadow: inset 3px 0 0 var(--teal) }
+.snd .was { padding: 0; margin: 0 }
+
+.crumbs { padding: 0 0 8px }
+.file.folder span:first-child::before { content: ""; display: inline-block; width: 15px; height: 11px; margin-right: 9px; vertical-align: -1px; background: var(--gold); clip-path: polygon(0 0, 42% 0, 52% 18%, 100% 18%, 100% 100%, 0 100%) }
+.file.folder span:first-child { font-weight: 600 }
+
+.spot { background: var(--sheet); border: 1px solid var(--line); border-bottom: 0; padding: 9px 12px; display: grid; gap: 4px }
+.spot:last-child { border-bottom: 1px solid var(--line) }
+.spot-h { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline }
+.spot-h small { color: var(--soft); margin-left: auto }
+.spot label { display: grid; grid-template-columns: 20px minmax(110px, 200px) minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 3px 0; cursor: pointer }
+.spot label small { color: var(--teal) }
+.spot label.lost b, .spot label.lost span { color: var(--soft); font-weight: 400 }
+.spot label.lost small { color: var(--soft) }
+.spot p { margin: 0; overflow-wrap: anywhere }
+.sums { max-width: 760px; border-collapse: collapse }
+.sums th, .sums td { text-align: left; padding: 5px 16px 5px 0; border-bottom: 1px solid var(--line) }
+.sums .lostn { color: var(--goldInk); font-weight: 600 }
+.fold > summary { cursor: pointer; font-weight: 600; padding: 4px 0 }
+.fold > .note { padding: 2px 0 8px }
+.picks { max-height: 210px; overflow: auto }
+.picks .file { display: flex; gap: 10px; align-items: center; cursor: pointer }
+.picks .file .note { margin-left: auto }
+dialog.big > form { max-height: 92vh; overflow: auto }
+dialog.big footer { position: sticky; bottom: -20px; background: var(--day); padding: 10px 0; border-top: 1px solid var(--line) }
+.sums th, .sums td { padding: 5px 16px 5px 8px; background: none }
+
+/* changed by other mods */
+.other input, .other select, .other textarea { background: var(--otherBg) !important; box-shadow: inset 3px 0 0 var(--other) }
+.other input[type=checkbox] { outline: 3px solid var(--other) }
+.changed.other input, .changed.other select, .changed.other textarea { background: var(--goldBg) !important; box-shadow: inset 3px 0 0 var(--gold), inset 6px 0 0 var(--other) }
+.by { display: block; font-size: 12px; color: var(--otherInk); padding: 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 190px; margin-left: auto }
+td:has(select) .by { text-align: left; margin-left: 0 }
+.fld .by { grid-column: 1 / -1; padding: 0; margin: 0; max-width: none; white-space: normal }
+.texts .by { grid-column: 2; margin: 0; max-width: none; white-space: normal; padding: 0 6px; color: var(--otherInk) }
+td.mine { background: var(--goldBg) !important; box-shadow: inset 4px 0 0 var(--gold) }
+td.theirs { background: var(--otherBg) !important; box-shadow: inset 4px 0 0 var(--other) }
+td.mine.theirs { background: var(--goldBg) !important; box-shadow: inset 4px 0 0 var(--gold), inset 8px 0 0 var(--other) }
+td.mine, td.theirs { padding-left: 12px }
+td.mine.theirs { padding-left: 15px }
+tr.on td.mine, tr:hover td.mine, tr.on td.theirs, tr:hover td.theirs { filter: brightness(.96) }
+td .tell { display: block; font-size: 12px; font-weight: 400; color: var(--goldInk) }
+td .tell.by { padding: 0; margin: 0; color: var(--otherInk); max-width: 260px }
+aside summary i.by { display: inline; padding: 0; color: var(--otherInk) }
+.file .by { padding: 0; margin: 0; font-size: inherit }
+.file.mine { background: var(--goldBg); box-shadow: inset 3px 0 0 var(--gold) }
+.file.theirs { background: var(--otherBg); box-shadow: inset 3px 0 0 var(--other) }
+.file.mine:hover, .file.theirs:hover { background: var(--teal2) }
+.snd.other { box-shadow: inset 3px 0 0 var(--other) }
+.snd.changed.other { box-shadow: inset 3px 0 0 var(--gold), inset 6px 0 0 var(--other) }
+.snd .by { padding: 0; margin: 0; max-width: none }
+.key { display: inline-flex; align-items: center; gap: 6px }
+.key::after { content: ""; width: 18px; height: 14px; background: var(--keyOther); border-left: 4px solid var(--other) }
+.key.gold::after { background: var(--keyGold); border-color: var(--gold) }
+
+/* shaders */
+textarea.src { width: 100%; height: 44vh; font: 13px/1.5 Consolas, "Cascadia Mono", monospace; white-space: pre; overflow: auto; tab-size: 4 }
+.knobs { display: grid; grid-template-columns: max-content minmax(120px, 340px) 60px; gap: 4px 14px; align-items: center }
+.knobs:empty { display: none }
+.knobs output { font-variant-numeric: tabular-nums }
+.pair.wrap { flex-wrap: wrap }
+
+.pager { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; max-width: 900px; margin: 0 0 12px }
+.pager.end { margin: 14px 0 0 }
+.pager input { width: 68px; text-align: right }
+.pager[hidden] { display: none }
+html.dark .set > p b { color: var(--ink) }
+html.dark #toasts div:not(.bad) { background: #3a3c42; border-color: #5a5d65 }
+
+/* scripts */
+.scriptpage h2.fn { font-size: 17px; margin: 0; margin-right: auto; overflow-wrap: anywhere }
+.list.scripts { max-height: 58vh; overflow: auto }
+.scriptpage .file { overflow: hidden }
+.scriptpage .file > span:first-child { overflow: hidden; text-overflow: ellipsis }
+.scriptpage .file small { display: block; opacity: .7; font: 11.5px/1.4 Consolas, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.scriptpage .file.mine > span:first-child { font-weight: 600 }
+.code { display: flex; border: 1px solid var(--line); border-radius: 4px; background: var(--sheet) }
+.code .nums { margin: 0; padding: 5px 8px 5px 10px; min-width: 38px; height: 56vh; overflow: hidden; text-align: right; opacity: .5; font: 13px/19.5px Consolas, "Cascadia Mono", monospace; user-select: none }
+.code textarea.src { flex: 1; height: 56vh; border: 0; border-radius: 0; line-height: 19.5px; resize: none }
+.names { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px }
+.names button { overflow-wrap: anywhere; text-align: left }
+.lang { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 6px 18px; margin: 8px 0 }
+.lang dt { font: 12.5px/1.5 Consolas, monospace; white-space: pre-wrap }
+.lang dd { margin: 0 }
+@media (max-width: 900px) { .lang { grid-template-columns: 1fr } }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 14px } .bar[hidden] { display: none }
+.mod .clash, .spot .open { color: var(--goldInk) }
+
+.split.open.wide { grid-template-columns: minmax(220px, 300px) minmax(0, 1fr) }
+aside.xml > .stack { padding: 12px 14px }
+aside.xml .code .nums, aside.xml .code textarea.src { height: calc(100vh - 420px); min-height: 260px }
+aside.xml pre.report { max-height: 40vh; overflow: auto }
+@media (max-width: 900px) { .split.open.wide { grid-template-columns: 1fr } }

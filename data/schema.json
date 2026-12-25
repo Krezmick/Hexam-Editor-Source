@@ -1,0 +1,5280 @@
+{
+"Number of elements": [
+{
+"t": "u32"
+},
+{
+"t": "i32"
+}
+],
+"Item type": [
+{
+"t": "enum",
+"v": [
+"None",
+"Plain",
+"Stat",
+"Weapon",
+"WeaponTal",
+"WeaponAlice",
+"WeaponBuki",
+"WeaponElco",
+"WeaponDarkTal",
+"WeaponDarkAlice",
+"WeaponDarkBuki",
+"WeaponDarkElco",
+"WeaponMergedTal",
+"WeaponMergedAlice",
+"WeaponMergedBuki",
+"WeaponMergedElco",
+"WeaponPCPlaceHolder1",
+"WeaponPCPlaceHolder2",
+"Armour",
+"ArmourTal",
+"ArmourAlice",
+"ArmourBuki",
+"ArmourElco",
+"ArmourDarkTal",
+"ArmourDarkAlice",
+"ArmourDarkBuki",
+"ArmourDarkElco",
+"ArmourMergedTal",
+"ArmourMergedAlice",
+"ArmourMergedBuki",
+"ArmourMergedElco",
+"ArmourPCPlaceHolder1",
+"ArmourPCPlaceHolder2",
+"Quest",
+"QuestDummy",
+"TradeFur",
+"TradeArmour",
+"TradeGem",
+"TradeKamo",
+"Money",
+"Scroll"
+]
+}
+],
+"Number of Items": [
+{
+"t": "i32"
+}
+],
+"ItemIndexArray": [
+{
+"t": "i16"
+}
+],
+"Flash Effect Red (0-1)": [
+{
+"t": "f32"
+}
+],
+"Flash Effect Green (0-1)": [
+{
+"t": "f32"
+}
+],
+"Flash Effect Blue (0-1)": [
+{
+"t": "f32"
+}
+],
+"Skill targetting duration": [
+{
+"t": "f32"
+}
+],
+"Strafe mode pc swap delay": [
+{
+"t": "f32"
+}
+],
+"SSP Monster Killed XP Percentage": [
+{
+"t": "f32"
+}
+],
+"SSP Monster Killed Level Modifer": [
+{
+"t": "f32"
+}
+],
+"SSP Heath Lost Multiplier": [
+{
+"t": "f32"
+}
+],
+"Skill turn rate": [
+{
+"t": "f32"
+}
+],
+"x": [
+{
+"t": "f32"
+}
+],
+"y": [
+{
+"t": "f32"
+}
+],
+"z": [
+{
+"t": "f32"
+}
+],
+"11": [
+{
+"t": "f32"
+}
+],
+"12": [
+{
+"t": "f32"
+}
+],
+"13": [
+{
+"t": "f32"
+}
+],
+"14": [
+{
+"t": "f32"
+}
+],
+"21": [
+{
+"t": "f32"
+}
+],
+"22": [
+{
+"t": "f32"
+}
+],
+"23": [
+{
+"t": "f32"
+}
+],
+"24": [
+{
+"t": "f32"
+}
+],
+"31": [
+{
+"t": "f32"
+}
+],
+"32": [
+{
+"t": "f32"
+}
+],
+"33": [
+{
+"t": "f32"
+}
+],
+"34": [
+{
+"t": "f32"
+}
+],
+"41": [
+{
+"t": "f32"
+}
+],
+"42": [
+{
+"t": "f32"
+}
+],
+"43": [
+{
+"t": "f32"
+}
+],
+"44": [
+{
+"t": "f32"
+}
+],
+"Random encounters": [
+{
+"t": "bool"
+}
+],
+"Pause on cluster change": [
+{
+"t": "bool"
+}
+],
+"Number of spawn points": [
+{
+"t": "i32"
+}
+],
+"SectorID": [
+{
+"t": "u16"
+}
+],
+"Should pull to ground": [
+{
+"t": "bool"
+}
+],
+"Can Face in Y": [
+{
+"t": "bool"
+}
+],
+"Spawn description used": [
+{
+"t": "u32"
+}
+],
+"Number of spawn descriptions": [
+{
+"t": "i32"
+}
+],
+"Spawn only with PCs around": [
+{
+"t": "bool"
+}
+],
+"Spawn is a threat to PCs": [
+{
+"t": "bool"
+}
+],
+"Skip if spawn point is blocked": [
+{
+"t": "bool"
+}
+],
+"Spawn description set": [
+{
+"t": "u8"
+}
+],
+"Min story block": [
+{
+"t": "u16"
+}
+],
+"Max story block": [
+{
+"t": "u16"
+}
+],
+"Delay from last spawn": [
+{
+"t": "f32"
+}
+],
+"Delay from last death": [
+{
+"t": "f32"
+}
+],
+"Num party members": [
+{
+"t": "u8",
+"r": [
+0,
+4
+]
+}
+],
+"Active spawn limit": [
+{
+"t": "u32"
+}
+],
+"Spawn point selection mode": [
+{
+"t": "enum",
+"v": [
+"Named",
+"First Only",
+"Next Only",
+"Previous Only",
+"Last Only",
+"First Available",
+"Next Available",
+"Previous Available",
+"Last Available",
+"Random"
+]
+}
+],
+"Sequence loops": [
+{
+"t": "i32"
+}
+],
+"Sequence passes remaining": [
+{
+"t": "i32"
+}
+],
+"Sequence active set": [
+{
+"t": "u32"
+}
+],
+"Sequence spawn delay counter": [
+{
+"t": "f32"
+}
+],
+"Sequence death delay counter": [
+{
+"t": "f32"
+}
+],
+"Sequence last used spawn pointt": [
+{
+"t": "i32"
+}
+],
+"Sequence next spawn description": [
+{
+"t": "i32"
+}
+],
+"Sequence spawned threat to PC": [
+{
+"t": "bool"
+}
+],
+"Sequence trigger next spawn": [
+{
+"t": "bool"
+}
+],
+"Sequence spawning paused": [
+{
+"t": "bool"
+}
+],
+"Description": [
+{
+"t": "i16"
+}
+],
+"Importance": [
+{
+"t": "i32"
+}
+],
+"currentStage": [
+{
+"t": "i32"
+}
+],
+"Displayed Name": [
+{
+"t": "i16"
+}
+],
+"Hide from quest log": [
+{
+"t": "bool"
+}
+],
+"name": [
+{
+"t": "i16"
+}
+],
+"maxHp": [
+{
+"t": "f32"
+}
+],
+"minHp": [
+{
+"t": "f32"
+}
+],
+"description": [
+{
+"t": "i16"
+}
+],
+"Sort Priority": [
+{
+"t": "i32"
+}
+],
+"NameID": [
+{
+"t": "i16"
+}
+],
+"DescriptionID": [
+{
+"t": "i16"
+}
+],
+"SP Cost": [
+{
+"t": "i32"
+}
+],
+"Skill Level": [
+{
+"t": "i32"
+}
+],
+"Skill Enabled": [
+{
+"t": "bool"
+}
+],
+"Colour": [
+{
+"t": "enum",
+"v": [
+"Default",
+"White",
+"Black",
+"Red",
+"Green",
+"Blue",
+"Yellow",
+"Grey",
+"HalfWhite",
+"PaleBlue"
+]
+}
+],
+"Icon": [
+{
+"t": "enum",
+"v": [
+"Offensive",
+"Healing",
+"Support"
+]
+}
+],
+"Can use (by default)": [
+{
+"t": "bool"
+}
+],
+"local Z is in front of object": [
+{
+"t": "bool"
+}
+],
+"Object's interaction anim starts when": [
+{
+"t": "enum",
+"v": [
+"Player Interaction Anim Starts",
+"Player Arbitrary Event",
+"Player Interaction Anim Ends",
+"Never"
+]
+}
+],
+"Arbitrary event No.": [
+{
+"t": "i32"
+}
+],
+"Player can use object from": [
+{
+"t": "enum",
+"v": [
+"Front Only",
+"Front and Back",
+"Any side"
+]
+}
+],
+"Player can use object while": [
+{
+"t": "enum",
+"v": [
+"Unarmed only",
+"Armed only",
+"Armed or unarmed"
+]
+}
+],
+"From Front": [
+{
+"t": "bool"
+}
+],
+"Standing Turn Rate": [
+{
+"t": "f32"
+}
+],
+"Moving Turn Rate": [
+{
+"t": "f32"
+}
+],
+"Attack Turn Rate": [
+{
+"t": "f32"
+}
+],
+"Block Turn Rate": [
+{
+"t": "f32"
+}
+],
+"GetHit Turn Rate": [
+{
+"t": "f32"
+}
+],
+"Rocket Jump Turn Rate": [
+{
+"t": "f32"
+}
+],
+"1st Person Combat Turn Rate": [
+{
+"t": "f32"
+}
+],
+"3rd Person Combat Turn Rate": [
+{
+"t": "f32"
+}
+],
+"Lockon radius": [
+{
+"t": "f32"
+}
+],
+"Lockon Melee 360 radius": [
+{
+"t": "f32"
+}
+],
+"Lockon auto break radius": [
+{
+"t": "f32"
+}
+],
+"Melee range": [
+{
+"t": "f32"
+}
+],
+"Melee attack cone range": [
+{
+"t": "f32"
+}
+],
+"Missile range": [
+{
+"t": "f32"
+}
+],
+"Attack cone": [
+{
+"t": "f32"
+}
+],
+"Melee attack cone": [
+{
+"t": "f32"
+}
+],
+"Missile attack cone": [
+{
+"t": "f32"
+}
+],
+"1st person cone angle": [
+{
+"t": "f32"
+}
+],
+"1st person max range": [
+{
+"t": "f32"
+}
+],
+"AutoTarget": [
+{
+"t": "bool"
+}
+],
+"Target Players": [
+{
+"t": "bool"
+}
+],
+"Target Monsters": [
+{
+"t": "bool"
+}
+],
+"Target Bosses": [
+{
+"t": "bool"
+}
+],
+"Target Allies": [
+{
+"t": "bool"
+}
+],
+"Push Distance From Block": [
+{
+"t": "f32"
+}
+],
+"Effect type": [
+{
+"t": "enum",
+"v": [
+"none",
+"poison",
+"slow",
+"freeze",
+"concussed",
+"haste",
+"boost",
+"regen",
+"protect",
+"stun",
+"clear negative",
+"clear positive",
+"clear all",
+"weaken",
+"curse"
+]
+}
+],
+"Max duration": [
+{
+"t": "f32"
+}
+],
+"Stat Modifier": [
+{
+"t": "f32"
+}
+],
+"Frequency": [
+{
+"t": "f32"
+}
+],
+"Min value": [
+{
+"t": "i32"
+}
+],
+"Max value": [
+{
+"t": "i32"
+}
+],
+"AlwaysCause": [
+{
+"t": "bool"
+}
+],
+"Essence Duration Multiplier": [
+{
+"t": "f32"
+}
+],
+"Visual Effect Scalar": [
+{
+"t": "f32"
+}
+],
+"Number Value": [
+{
+"t": "f32"
+}
+],
+"NameStringID": [
+{
+"t": "u16"
+}
+],
+"Detection Radius": [
+{
+"t": "f32"
+}
+],
+"Locked": [
+{
+"t": "bool"
+}
+],
+"Sound Positional": [
+{
+"t": "bool"
+}
+],
+"SplineTime": [
+{
+"t": "f32"
+}
+],
+"Can Face in Y ": [
+{
+"t": "bool"
+}
+],
+"Allowed to slide": [
+{
+"t": "bool"
+}
+],
+"Should trigger triggers": [
+{
+"t": "bool"
+}
+],
+"Should Use Missile Aiming": [
+{
+"t": "bool"
+}
+],
+"Ignore targeter for missile aim": [
+{
+"t": "bool"
+}
+],
+"Turn To Face On Fire": [
+{
+"t": "bool"
+}
+],
+"Max Distance for Missiles": [
+{
+"t": "f32"
+}
+],
+"Max Lifespan for Missiles": [
+{
+"t": "f32"
+}
+],
+"Speed Limit": [
+{
+"t": "f32"
+}
+],
+"Weapon Key": [
+{
+"t": "i32"
+}
+],
+"Required charge": [
+{
+"t": "f32"
+}
+],
+"Recharge rate": [
+{
+"t": "f32"
+}
+],
+"Recover Time": [
+{
+"t": "f32"
+}
+],
+"Can fire when recharging": [
+{
+"t": "bool"
+}
+],
+"Fire Effect follows locator": [
+{
+"t": "bool"
+}
+],
+"Alpha Setting": [
+{
+"t": "f32"
+}
+],
+"vcol a": [
+{
+"t": "u8"
+}
+],
+"Player Depart Radius": [
+{
+"t": "f32"
+}
+],
+"Player dispel Radius": [
+{
+"t": "f32"
+}
+],
+"Has Collision": [
+{
+"t": "bool"
+}
+],
+"Invisible object": [
+{
+"t": "bool"
+}
+],
+"Default Object Visibility": [
+{
+"t": "bool"
+}
+],
+"Object Is Invisible/Illusive": [
+{
+"t": "bool"
+}
+],
+"Key value": [
+{
+"t": "i32"
+}
+],
+"Fillup Rate": [
+{
+"t": "f32"
+}
+],
+"Empty Rate": [
+{
+"t": "f32"
+}
+],
+"Consumption Rate": [
+{
+"t": "f32"
+}
+],
+"Falling Move Rate": [
+{
+"t": "f32"
+}
+],
+"Player traverse distance": [
+{
+"t": "f32"
+}
+],
+"Player Open Door Animation": [
+{
+"t": "enum",
+"v": [
+"ANIMID_NONE",
+"ANIMID_SPAWN",
+"ANIMID_IDLE_NORMAL",
+"ANIMID_IDLE_AMUSING_01",
+"ANIMID_IDLE_AMUSING_02",
+"ANIMID_IDLE_STRAFE",
+"ANIMID_WALK",
+"ANIMID_RUN",
+"ANIMID_WALK_BACKWARDS",
+"ANIMID_RUN_BACKWARDS",
+"ANIMID_WALK_LEFT",
+"ANIMID_RUN_LEFT",
+"ANIMID_WALK_RIGHT",
+"ANIMID_RUN_RIGHT",
+"ANIMID_TEETER",
+"ANIMID_TURN_LEFT_045",
+"ANIMID_TURN_LEFT_090",
+"ANIMID_TURN_LEFT_135",
+"ANIMID_TURN_LEFT_180",
+"ANIMID_TURN_RIGHT_045",
+"ANIMID_TURN_RIGHT_090",
+"ANIMID_TURN_RIGHT_135",
+"ANIMID_TURN_RIGHT_180",
+"ANIMID_DEATH_BACK_SMALL",
+"ANIMID_DEATH_BACK_BIG",
+"ANIMID_DEATH_FRONT_SMALL",
+"ANIMID_DEATH_FRONT_BIG",
+"ANIMID_NORMAL_JUMP_UP",
+"ANIMID_NORMAL_JUMP_DOWN",
+"ANIMID_NORMAL_JUMP_FORWARD",
+"ANIMID_ROCKET_HOVER_INTO",
+"ANIMID_ROCKET_HOVER_LOOP",
+"ANIMID_ROCKET_HOVER_OUT",
+"ANIMID_ROCKET_FOWARD_LOOP",
+"ANIMID_ROCKET_FALL",
+"ANIMID_ROCKET_LAND",
+"ANIMID_FALL_START",
+"ANIMID_FALL_LONG",
+"ANIMID_FALL_ON_FRONT",
+"ANIMID_FALL_ON_BACK",
+"ANIMID_UP_FROM_FRONT",
+"ANIMID_UP_FROM_BACK",
+"ANIMID_GETHIT_FRONT_WEAK",
+"ANIMID_GETHIT_FRONT_MEDIUM",
+"ANIMID_GETHIT_FRONT_STRONG",
+"ANIMID_GETHIT_FRONT_OVER",
+"ANIMID_GETHIT_FRONT_AIR",
+"ANIMID_GETHIT_FRONT_MEGA",
+"ANIMID_GETHIT_BACK_WEAK",
+"ANIMID_GETHIT_BACK_MEDIUM",
+"ANIMID_GETHIT_BACK_STRONG",
+"ANIMID_GETHIT_BACK_OVER",
+"ANIMID_GETHIT_BACK_AIR",
+"ANIMID_GETHIT_BACK_MEGA",
+"ANIMID_GETHIT_STRAFE",
+"ANIMID_WEAPON_OUT",
+"ANIMID_CLIMB_UP_START",
+"ANIMID_CLIMB_UP",
+"ANIMID_CLIMB_UP_END",
+"ANIMID_CLIMB_DOWN_START",
+"ANIMID_CLIMB_DOWN",
+"ANIMID_CLIMB_DOWN_END",
+"ANIMID_WALL_CLIMB_UP_START",
+"ANIMID_WALL_CLIMB_UP",
+"ANIMID_WALL_CLIMB_UP_END",
+"ANIMID_WALL_CLIMB_DOWN_START",
+"ANIMID_WALL_CLIMB_DOWN",
+"ANIMID_WALL_CLIMB_DOWN_END",
+"ANIMID_WALL_CLIMB_LEFT",
+"ANIMID_WALL_CLIMB_RIGHT",
+"ANIMID_PUSH_START",
+"ANIMID_PUSH",
+"ANIMID_PUSH_END",
+"ANIMID_PULL_START",
+"ANIMID_PULL",
+"ANIMID_PULL_END",
+"ANIMID_PUSH_BUTTON",
+"ANIMID_BREAK_OBJECT",
+"ANIMID_PUSH_DOOR_OPEN",
+"ANIMID_PUSH_DOOR_LOCKED",
+"ANIMID_LEVER_ON",
+"ANIMID_LEVER_OFF",
+"ANIMID_OPEN_CHEST",
+"ANIMID_CLOSE_CHEST",
+"ANIMID_WIND_UP",
+"ANIMID_TALK_NORMAL",
+"ANIMID_TALK_HAPPY",
+"ANIMID_TALK_SAD",
+"ANIMID_TALK_ANGRY",
+"ANIMID_SAD",
+"ANIMID_HAPPY",
+"ANIMID_LAUGH",
+"ANIMID_NOD",
+"ANIMID_SHAKE_HEAD",
+"ANIMID_SHRUG",
+"ANIMID_FOLD_ARMS",
+"ANIMID_POINT",
+"ANIMID_STOP_SIGNAL",
+"ANIMID_SHAKE_FIST",
+"ANIMID_ANIMID_BECKON",
+"ANIMID_LOOK_AROUND",
+"ANIMID_GIVE",
+"ANIMID_RECEIVE",
+"ANIMID_BLIND_START",
+"ANIMID_BLIND_IDLE",
+"ANIMID_WEAPON_BACK",
+"ANIMID_BLOCK_START",
+"ANIMID_BLOCK_IDLE",
+"ANIMID_BLOCK_END",
+"ANIMID_ROLL_LEFT",
+"ANIMID_ROLL_RIGHT",
+"ANIMID_ROLL_BACK",
+"ANIMID_ROLL_FORWARD",
+"ANIMID_BATTLE_CRY",
+"ANIMID_ATTACK_WEAK",
+"ANIMID_ATTACK_WEAK_2",
+"ANIMID_ATTACK_STRONG",
+"ANIMID_ATTACK_STRONG_2",
+"ANIMID_ATTACK_FAILED_WEAK",
+"ANIMID_ATTACK_FAILED_STRONG",
+"ANIMID_ATTACK_COMBO1",
+"ANIMID_ATTACK_COMBO2",
+"ANIMID_ATTACK_COMBO3",
+"ANIMID_ATTACK_COMBO4",
+"ANIMID_ATTACK_COMBO5",
+"ANIMID_ATTACK_COMBO6",
+"ANIMID_ATTACK_COMBO7",
+"ANIMID_ATTACK_COMBO8",
+"ANIMID_ATTACK_JUGGLE1",
+"ANIMID_ATTACK_JUGGLE2",
+"ANIMID_ATTACK_CHARGE",
+"ANIMID_ATTACK_SWEEP",
+"ANIMID_ATTACK_STRAFE_SWEEP",
+"ANIMID_MISSILE_COMBO1",
+"ANIMID_MISSILE_COMBO2",
+"ANIMID_MISSILE_COMBO3",
+"ANIMID_MISSILE_COMBO4",
+"ANIMID_MISSILE_COMBO5",
+"ANIMID_MISSILE_COMBO6",
+"ANIMID_MISSILE_COMBO7",
+"ANIMID_MISSILE_STRAFE_COMBO1",
+"ANIMID_MISSILE_STRAFE_COMBO2",
+"ANIMID_MISSILE_STRAFE_COMBO3",
+"ANIMID_SKILL_01",
+"ANIMID_SKILL_02",
+"ANIMID_SKILL_03",
+"ANIMID_SKILL_04",
+"ANIMID_SKILL_05",
+"ANIMID_SKILL_06",
+"ANIMID_SKILL_07",
+"ANIMID_SKILL_08",
+"ANIMID_MISSILE_AIM_CIRCLE",
+"ANIMID_MISSILE_AIM_STRAIGHT",
+"ANIMID_MISSILE_AIM_STRAFE",
+"ANIMID_ITEM_USE",
+"ANIMID_OPEN_DOOR",
+"ANIMID_SOUL_LEAVING",
+"ANIMID_SOUL_FLOATING",
+"ANIMID_SOUL_RETURN",
+"ANIMID_RECEIVE_SOULS",
+"ANIMID_SUMMONER_CHARGE",
+"ANIMID_SUMMONER_WAIT",
+"ANIMID_SUMMONER_RECEIVE",
+"ANIMID_SUMMONER_MORPH_INTO",
+"ANIMID_SUMMONER_MORPH_OUT",
+"ANIMID_ITEM_DROP_SPAWN",
+"ANIMID_ITEM_DROP_IDLE",
+"ANIMID_ITEM_DROP_PICKUP",
+"ANIMID_VULNERABLE",
+"ANIMID_VICTORYDANCE1",
+"ANIMID_MOVE",
+"ANIMID_BODYNORMAL",
+"ANIMID_BODYHAPPY",
+"ANIMID_BODYSHYSAD",
+"ANIMID_BODYREADYFORACTION",
+"ANIMID_BODYINTHOUGHT",
+"ANIMID_BODYPROUD",
+"ANIMID_HIDER_HIDING",
+"ANIMID_HIDER_REVEALING",
+"ANIMID_HIDER_HIDDEN",
+"ANIMID_HIDER_IDLE1",
+"ANIMID_HIDER_IDLE2",
+"ANIMID_HIDER_IDLE3",
+"ANIMID_STUN_START",
+"ANIMID_STUN_LOOP",
+"ANIMID_STUN_END",
+"ANIMID_DODGE_LEFT",
+"ANIMID_DODGE_RIGHT",
+"ANIMID_DODGE_BACK",
+"ANIMID_TELEPORT_OUT",
+"ANIMID_TELEPORT_IN",
+"ANIMID_DESPAWN",
+"PSUEDOSTATE_TSA",
+"ANIMID_WEAPON_SWAP_STRAFE",
+"ANIMID_STRAFE_RELOAD_START",
+"ANIMID_STRAFE_RELOAD_END"
+]
+}
+],
+"CurrentState": [
+{
+"t": "enum",
+"v": [
+"doorInactive",
+"WaitingForPVS",
+"doorWaitingForReadyState",
+"doorGatherParty",
+"doorKickMe",
+"doorTraverse",
+"doorWaitForParty",
+"doorClosing",
+"doorSafetyHack",
+"doorReset",
+"doorResetCamera",
+"doorScriptOpen",
+"doorScriptOpened",
+"doorScriptClose",
+"doorScriptClosed"
+]
+},
+{
+"t": "enum",
+"v": [
+"Closed",
+"oosWaitingForReadyState",
+"TsaOverride",
+"WaitingToOpen",
+"Opening",
+"ObjectAnimDone",
+"PlayerAnimDone",
+"Opened",
+"FullyOpened"
+]
+}
+],
+"Num KnockBacks in Session": [
+{
+"t": "u16"
+}
+],
+"KnockBack Session Length(seconds)": [
+{
+"t": "f32"
+}
+],
+"Should turn on knockbacks.": [
+{
+"t": "bool"
+}
+],
+"Should flash on hit": [
+{
+"t": "bool"
+}
+],
+"Flash duration": [
+{
+"t": "f32"
+}
+],
+"SuccessMaterial": [
+{
+"t": "enum",
+"v": [
+"Flesh",
+"Carapace",
+"Robot",
+"Crystal",
+"Wood/Straw",
+"Bone",
+"Stone",
+"FleshBlue",
+"FleshGreen"
+]
+}
+],
+"FailMaterial": [
+{
+"t": "enum",
+"v": [
+"Stone",
+"Wood",
+"Steel",
+"Caraplace",
+"Flesh/Fur",
+"Glass",
+"Magic"
+]
+}
+],
+"Frame Type": [
+{
+"t": "enum",
+"v": [
+"Ladder",
+"Wall"
+]
+}
+],
+"Grid Size X": [
+{
+"t": "u8"
+}
+],
+"Grid Size Y": [
+{
+"t": "u8"
+}
+],
+"Base Weapon Damage": [
+{
+"t": "i32"
+}
+],
+"Random Weapon Damage": [
+{
+"t": "i32"
+}
+],
+"Current Item ID": [
+{
+"t": "i32"
+}
+],
+"Attack Style": [
+{
+"t": "enum",
+"v": [
+"None",
+"Melee",
+"Missile",
+"Hybrid"
+]
+}
+],
+"Min Idle Time": [
+{
+"t": "f32"
+}
+],
+"Max Idle Time": [
+{
+"t": "f32"
+}
+],
+"Grid id": [
+{
+"t": "u32"
+}
+],
+"Move Party To Ai Loc": [
+{
+"t": "bool"
+}
+],
+"Party Moves On Approach": [
+{
+"t": "bool"
+}
+],
+"Party Idle Until Player Leaves": [
+{
+"t": "bool"
+}
+],
+"NumBlocks": [
+{
+"t": "u32"
+}
+],
+"Cell": [
+{
+"t": "u32"
+}
+],
+"Force Visible": [
+{
+"t": "bool"
+}
+],
+"Should cast shadows": [
+{
+"t": "bool"
+}
+],
+"Fade Object": [
+{
+"t": "bool"
+}
+],
+"Render Object": [
+{
+"t": "bool"
+}
+],
+"Force Dynamic": [
+{
+"t": "bool"
+}
+],
+"Play Initial Anim": [
+{
+"t": "bool"
+}
+],
+"Effect bank map": [
+{
+"t": "u8"
+}
+],
+"Use Sphere Tree": [
+{
+"t": "bool"
+}
+],
+"Attack Uses Sphere Tree": [
+{
+"t": "bool"
+}
+],
+"Should Collide On Death": [
+{
+"t": "bool"
+}
+],
+"Do Environment Collision": [
+{
+"t": "bool"
+}
+],
+"Do Character Collision": [
+{
+"t": "bool"
+}
+],
+"Use Attack Collisions": [
+{
+"t": "bool"
+}
+],
+"Skip Bounding Volume Test": [
+{
+"t": "bool"
+}
+],
+"AI Unit Type": [
+{
+"t": "enum",
+"v": [
+"Invalid/undefined type",
+"General monster AiUnits",
+"Leader monster AiUnits",
+"Boss monster AiUnits",
+"Non-player character AiUnits",
+"PC AiUnits (i.e. Tal, Ailish, Buki, Elco)",
+"Ally AiUnits (fight alongside PCs)"
+]
+}
+],
+"Threat": [
+{
+"t": "f32",
+"r": [
+0.0,
+1.0
+]
+}
+],
+"Is Ranged Attacker?": [
+{
+"t": "bool"
+}
+],
+"Path find radius": [
+{
+"t": "f32"
+}
+],
+"AI state machine type": [
+{
+"t": "enum",
+"v": [
+"Weighted Max",
+"Weighted Random",
+"Sequenced",
+"Priority"
+]
+}
+],
+"Event distance range": [
+{
+"t": "f32"
+}
+],
+"Ambient Positional": [
+{
+"t": "bool"
+}
+],
+"Enabled": [
+{
+"t": "bool"
+}
+],
+"Positional": [
+{
+"t": "bool"
+}
+],
+"Disable after play": [
+{
+"t": "bool"
+}
+],
+"Enable in combat": [
+{
+"t": "bool"
+}
+],
+"Local to Zone": [
+{
+"t": "bool"
+}
+],
+"Range": [
+{
+"t": "f32"
+},
+{
+"t": "f32",
+"r": [
+-1.0,
+null
+]
+}
+],
+"Show Range Sphere": [
+{
+"t": "bool"
+}
+],
+"Min Fall-off Range": [
+{
+"t": "f32"
+}
+],
+"Max Fall-off Range": [
+{
+"t": "f32"
+}
+],
+"Editor Cone Radius": [
+{
+"t": "f32"
+}
+],
+"Inner Cone Angle": [
+{
+"t": "f32"
+}
+],
+"Outer Cone Angle": [
+{
+"t": "f32"
+}
+],
+"Fixed Delay": [
+{
+"t": "f32"
+}
+],
+"Minimum Random Delay": [
+{
+"t": "f32"
+}
+],
+"Maximum Random Delay": [
+{
+"t": "f32"
+}
+],
+"Sector ID": [
+{
+"t": "u16"
+}
+],
+"Position X": [
+{
+"t": "f32"
+}
+],
+"Position Y": [
+{
+"t": "f32"
+}
+],
+"Position Z": [
+{
+"t": "f32"
+}
+],
+"Scale X": [
+{
+"t": "f32"
+}
+],
+"Scale Y": [
+{
+"t": "f32"
+}
+],
+"Scale Z": [
+{
+"t": "f32"
+}
+],
+"Facing X": [
+{
+"t": "f32"
+}
+],
+"Facing Y": [
+{
+"t": "f32"
+}
+],
+"Facing Z": [
+{
+"t": "f32"
+}
+],
+"Number of Triggers": [
+{
+"t": "u32"
+}
+],
+"Number of triggers": [
+{
+"t": "u32"
+}
+],
+"type": [
+{
+"t": "enum",
+"v": [
+"Cube",
+"Sphere",
+"Cylinder",
+"Plane"
+]
+}
+],
+"Has Exclusive Priority": [
+{
+"t": "bool"
+}
+],
+"Priority Number": [
+{
+"t": "i32"
+}
+],
+"Players can activate": [
+{
+"t": "bool"
+}
+],
+"AI Controlled PCs can activate": [
+{
+"t": "bool"
+}
+],
+"NPCS can activate": [
+{
+"t": "bool"
+}
+],
+"Monsters can activate": [
+{
+"t": "bool"
+}
+],
+"Inherit Rotation": [
+{
+"t": "bool"
+}
+],
+"Inherit Scale": [
+{
+"t": "bool"
+}
+],
+"Stat bar offset": [
+{
+"t": "f32"
+}
+],
+"SSP Cost": [
+{
+"t": "i32"
+}
+],
+"Slot Size": [
+{
+"t": "enum",
+"v": [
+"Small",
+"Large"
+]
+}
+],
+"Rune ID": [
+{
+"t": "i32"
+}
+],
+"Permanent": [
+{
+"t": "bool"
+}
+],
+"Item Type": [
+{
+"t": "enum",
+"v": [
+"None",
+"Plain",
+"Stat",
+"Weapon",
+"WeaponTal",
+"WeaponAlice",
+"WeaponBuki",
+"WeaponElco",
+"WeaponDarkTal",
+"WeaponDarkAlice",
+"WeaponDarkBuki",
+"WeaponDarkElco",
+"WeaponMergedTal",
+"WeaponMergedAlice",
+"WeaponMergedBuki",
+"WeaponMergedElco",
+"WeaponPCPlaceHolder1",
+"WeaponPCPlaceHolder2",
+"Armour",
+"ArmourTal",
+"ArmourAlice",
+"ArmourBuki",
+"ArmourElco",
+"ArmourDarkTal",
+"ArmourDarkAlice",
+"ArmourDarkBuki",
+"ArmourDarkElco",
+"ArmourMergedTal",
+"ArmourMergedAlice",
+"ArmourMergedBuki",
+"ArmourMergedElco",
+"ArmourPCPlaceHolder1",
+"ArmourPCPlaceHolder2",
+"Quest",
+"QuestDummy",
+"TradeFur",
+"TradeArmour",
+"TradeGem",
+"TradeKamo",
+"Money",
+"Scroll"
+]
+}
+],
+"Inventory Capacity": [
+{
+"t": "i32"
+}
+],
+"Can be removed": [
+{
+"t": "bool"
+}
+],
+"Animation State": [
+{
+"t": "enum",
+"v": [
+"ANIMID_NONE",
+"ANIMID_SPAWN",
+"ANIMID_IDLE_NORMAL",
+"ANIMID_IDLE_AMUSING_01",
+"ANIMID_IDLE_AMUSING_02",
+"ANIMID_IDLE_STRAFE",
+"ANIMID_WALK",
+"ANIMID_RUN",
+"ANIMID_WALK_BACKWARDS",
+"ANIMID_RUN_BACKWARDS",
+"ANIMID_WALK_LEFT",
+"ANIMID_RUN_LEFT",
+"ANIMID_WALK_RIGHT",
+"ANIMID_RUN_RIGHT",
+"ANIMID_TEETER",
+"ANIMID_TURN_LEFT_045",
+"ANIMID_TURN_LEFT_090",
+"ANIMID_TURN_LEFT_135",
+"ANIMID_TURN_LEFT_180",
+"ANIMID_TURN_RIGHT_045",
+"ANIMID_TURN_RIGHT_090",
+"ANIMID_TURN_RIGHT_135",
+"ANIMID_TURN_RIGHT_180",
+"ANIMID_DEATH_BACK_SMALL",
+"ANIMID_DEATH_BACK_BIG",
+"ANIMID_DEATH_FRONT_SMALL",
+"ANIMID_DEATH_FRONT_BIG",
+"ANIMID_NORMAL_JUMP_UP",
+"ANIMID_NORMAL_JUMP_DOWN",
+"ANIMID_NORMAL_JUMP_FORWARD",
+"ANIMID_ROCKET_HOVER_INTO",
+"ANIMID_ROCKET_HOVER_LOOP",
+"ANIMID_ROCKET_HOVER_OUT",
+"ANIMID_ROCKET_FOWARD_LOOP",
+"ANIMID_ROCKET_FALL",
+"ANIMID_ROCKET_LAND",
+"ANIMID_FALL_START",
+"ANIMID_FALL_LONG",
+"ANIMID_FALL_ON_FRONT",
+"ANIMID_FALL_ON_BACK",
+"ANIMID_UP_FROM_FRONT",
+"ANIMID_UP_FROM_BACK",
+"ANIMID_GETHIT_FRONT_WEAK",
+"ANIMID_GETHIT_FRONT_MEDIUM",
+"ANIMID_GETHIT_FRONT_STRONG",
+"ANIMID_GETHIT_FRONT_OVER",
+"ANIMID_GETHIT_FRONT_AIR",
+"ANIMID_GETHIT_FRONT_MEGA",
+"ANIMID_GETHIT_BACK_WEAK",
+"ANIMID_GETHIT_BACK_MEDIUM",
+"ANIMID_GETHIT_BACK_STRONG",
+"ANIMID_GETHIT_BACK_OVER",
+"ANIMID_GETHIT_BACK_AIR",
+"ANIMID_GETHIT_BACK_MEGA",
+"ANIMID_GETHIT_STRAFE",
+"ANIMID_WEAPON_OUT",
+"ANIMID_CLIMB_UP_START",
+"ANIMID_CLIMB_UP",
+"ANIMID_CLIMB_UP_END",
+"ANIMID_CLIMB_DOWN_START",
+"ANIMID_CLIMB_DOWN",
+"ANIMID_CLIMB_DOWN_END",
+"ANIMID_WALL_CLIMB_UP_START",
+"ANIMID_WALL_CLIMB_UP",
+"ANIMID_WALL_CLIMB_UP_END",
+"ANIMID_WALL_CLIMB_DOWN_START",
+"ANIMID_WALL_CLIMB_DOWN",
+"ANIMID_WALL_CLIMB_DOWN_END",
+"ANIMID_WALL_CLIMB_LEFT",
+"ANIMID_WALL_CLIMB_RIGHT",
+"ANIMID_PUSH_START",
+"ANIMID_PUSH",
+"ANIMID_PUSH_END",
+"ANIMID_PULL_START",
+"ANIMID_PULL",
+"ANIMID_PULL_END",
+"ANIMID_PUSH_BUTTON",
+"ANIMID_BREAK_OBJECT",
+"ANIMID_PUSH_DOOR_OPEN",
+"ANIMID_PUSH_DOOR_LOCKED",
+"ANIMID_LEVER_ON",
+"ANIMID_LEVER_OFF",
+"ANIMID_OPEN_CHEST",
+"ANIMID_CLOSE_CHEST",
+"ANIMID_WIND_UP",
+"ANIMID_TALK_NORMAL",
+"ANIMID_TALK_HAPPY",
+"ANIMID_TALK_SAD",
+"ANIMID_TALK_ANGRY",
+"ANIMID_SAD",
+"ANIMID_HAPPY",
+"ANIMID_LAUGH",
+"ANIMID_NOD",
+"ANIMID_SHAKE_HEAD",
+"ANIMID_SHRUG",
+"ANIMID_FOLD_ARMS",
+"ANIMID_POINT",
+"ANIMID_STOP_SIGNAL",
+"ANIMID_SHAKE_FIST",
+"ANIMID_ANIMID_BECKON",
+"ANIMID_LOOK_AROUND",
+"ANIMID_GIVE",
+"ANIMID_RECEIVE",
+"ANIMID_BLIND_START",
+"ANIMID_BLIND_IDLE",
+"ANIMID_WEAPON_BACK",
+"ANIMID_BLOCK_START",
+"ANIMID_BLOCK_IDLE",
+"ANIMID_BLOCK_END",
+"ANIMID_ROLL_LEFT",
+"ANIMID_ROLL_RIGHT",
+"ANIMID_ROLL_BACK",
+"ANIMID_ROLL_FORWARD",
+"ANIMID_BATTLE_CRY",
+"ANIMID_ATTACK_WEAK",
+"ANIMID_ATTACK_WEAK_2",
+"ANIMID_ATTACK_STRONG",
+"ANIMID_ATTACK_STRONG_2",
+"ANIMID_ATTACK_FAILED_WEAK",
+"ANIMID_ATTACK_FAILED_STRONG",
+"ANIMID_ATTACK_COMBO1",
+"ANIMID_ATTACK_COMBO2",
+"ANIMID_ATTACK_COMBO3",
+"ANIMID_ATTACK_COMBO4",
+"ANIMID_ATTACK_COMBO5",
+"ANIMID_ATTACK_COMBO6",
+"ANIMID_ATTACK_COMBO7",
+"ANIMID_ATTACK_COMBO8",
+"ANIMID_ATTACK_JUGGLE1",
+"ANIMID_ATTACK_JUGGLE2",
+"ANIMID_ATTACK_CHARGE",
+"ANIMID_ATTACK_SWEEP",
+"ANIMID_ATTACK_STRAFE_SWEEP",
+"ANIMID_MISSILE_COMBO1",
+"ANIMID_MISSILE_COMBO2",
+"ANIMID_MISSILE_COMBO3",
+"ANIMID_MISSILE_COMBO4",
+"ANIMID_MISSILE_COMBO5",
+"ANIMID_MISSILE_COMBO6",
+"ANIMID_MISSILE_COMBO7",
+"ANIMID_MISSILE_STRAFE_COMBO1",
+"ANIMID_MISSILE_STRAFE_COMBO2",
+"ANIMID_MISSILE_STRAFE_COMBO3",
+"ANIMID_SKILL_01",
+"ANIMID_SKILL_02",
+"ANIMID_SKILL_03",
+"ANIMID_SKILL_04",
+"ANIMID_SKILL_05",
+"ANIMID_SKILL_06",
+"ANIMID_SKILL_07",
+"ANIMID_SKILL_08",
+"ANIMID_MISSILE_AIM_CIRCLE",
+"ANIMID_MISSILE_AIM_STRAIGHT",
+"ANIMID_MISSILE_AIM_STRAFE",
+"ANIMID_ITEM_USE",
+"ANIMID_OPEN_DOOR",
+"ANIMID_SOUL_LEAVING",
+"ANIMID_SOUL_FLOATING",
+"ANIMID_SOUL_RETURN",
+"ANIMID_RECEIVE_SOULS",
+"ANIMID_SUMMONER_CHARGE",
+"ANIMID_SUMMONER_WAIT",
+"ANIMID_SUMMONER_RECEIVE",
+"ANIMID_SUMMONER_MORPH_INTO",
+"ANIMID_SUMMONER_MORPH_OUT",
+"ANIMID_ITEM_DROP_SPAWN",
+"ANIMID_ITEM_DROP_IDLE",
+"ANIMID_ITEM_DROP_PICKUP",
+"ANIMID_VULNERABLE",
+"ANIMID_VICTORYDANCE1",
+"ANIMID_MOVE",
+"ANIMID_BODYNORMAL",
+"ANIMID_BODYHAPPY",
+"ANIMID_BODYSHYSAD",
+"ANIMID_BODYREADYFORACTION",
+"ANIMID_BODYINTHOUGHT",
+"ANIMID_BODYPROUD",
+"ANIMID_HIDER_HIDING",
+"ANIMID_HIDER_REVEALING",
+"ANIMID_HIDER_HIDDEN",
+"ANIMID_HIDER_IDLE1",
+"ANIMID_HIDER_IDLE2",
+"ANIMID_HIDER_IDLE3",
+"ANIMID_STUN_START",
+"ANIMID_STUN_LOOP",
+"ANIMID_STUN_END",
+"ANIMID_DODGE_LEFT",
+"ANIMID_DODGE_RIGHT",
+"ANIMID_DODGE_BACK",
+"ANIMID_TELEPORT_OUT",
+"ANIMID_TELEPORT_IN",
+"ANIMID_DESPAWN",
+"PSUEDOSTATE_TSA",
+"ANIMID_WEAPON_SWAP_STRAFE",
+"ANIMID_STRAFE_RELOAD_START",
+"ANIMID_STRAFE_RELOAD_END"
+]
+}
+],
+"Item Name": [
+{
+"t": "i16"
+}
+],
+"Item Desc.": [
+{
+"t": "i16"
+}
+],
+"Item Flavour Text.": [
+{
+"t": "i16"
+}
+],
+"Pickup text": [
+{
+"t": "i16"
+}
+],
+"Can't Use Desc.": [
+{
+"t": "i16"
+}
+],
+"Item Price": [
+{
+"t": "u32"
+}
+],
+"Dropped Time": [
+{
+"t": "i32"
+}
+],
+"Item Used On": [
+{
+"t": "enum",
+"v": [
+"NONE",
+"SELF",
+"FRIEND",
+"ENEMY"
+]
+}
+],
+"Characters Affected": [
+{
+"t": "enum",
+"v": [
+"User",
+"Party",
+"All"
+]
+}
+],
+"Immunity Duration": [
+{
+"t": "f32"
+}
+],
+"Stat type": [
+{
+"t": "enum",
+"v": [
+"Power",
+"Power Damage Multiplier",
+"Essence",
+"Essence Damage Multiplier",
+"Essence Duration Multiplier",
+"HitPoints",
+"Maximum HitPoints",
+"SkillPoints",
+"Maximum SkillPoints",
+"SpiritStrike Resistance",
+"AI",
+"Level",
+"CharacterHeight",
+"ClimbingHeight",
+"ItemTypeID",
+"CharacterCameraXOffset",
+"CharacterCameraYOffset",
+"CharacterCameraZOffset",
+"SphereRadius",
+"HpBarHeight",
+"TargetHeight",
+"CharacterEyeHeight",
+"statSpiritStrikePoints",
+"ExperiencePointValue",
+"AdvancementPoints",
+"FirstPersonModelVisiblityDistance",
+"Poison",
+"Slow",
+"Freeze",
+"Concussed",
+"Haste",
+"Regen",
+"Boost",
+"Protect",
+"MonsterCode",
+"CompendiumNameID",
+"CompendiumDescriptionID",
+"TargetYOffset"
+]
+}
+],
+"Incremental Value": [
+{
+"t": "bool"
+}
+],
+"Percentage Value": [
+{
+"t": "bool"
+}
+],
+"Stat value": [
+{
+"t": "f32"
+}
+],
+"Critical Bonus": [
+{
+"t": "f32"
+}
+],
+"Fake Multiplier": [
+{
+"t": "f32"
+}
+],
+"Camera Shake On Fire": [
+{
+"t": "bool"
+}
+],
+"Base Damage": [
+{
+"t": "i32"
+}
+],
+"Random Damage": [
+{
+"t": "i32"
+}
+],
+"Firing Rate": [
+{
+"t": "enum",
+"v": [
+"None",
+"Low",
+"Medium",
+"High"
+]
+}
+],
+"Money Amount": [
+{
+"t": "u32"
+}
+],
+"Item ID": [
+{
+"t": "i32"
+}
+],
+"Chance of being picked": [
+{
+"t": "u32"
+}
+],
+"Min Story Block": [
+{
+"t": "i32"
+}
+],
+"Max Story Block": [
+{
+"t": "i32"
+}
+],
+"Choose Items Completely At Random": [
+{
+"t": "bool"
+}
+],
+"Type": [
+{
+"t": "enum",
+"v": [
+"<Set Rune Type>",
+"Minimum Damage",
+"Critical Chance",
+"Vampire Hitpoints",
+"Vampire Skillpoints",
+"Dispelling",
+"Damage Shield",
+"Boost Status Duration",
+"Poison Proof",
+"Freeze Proof",
+"Slow Proof",
+"Combat Regeneration",
+"Combat Boost",
+"Combat Fortify"
+]
+},
+{
+"t": "enum",
+"v": [
+"AreaType_Sphere",
+"AreaType_Cone",
+"AreaType_Undefined"
+]
+},
+{
+"t": "enum",
+"v": [
+"AreaType_Default",
+"AreaType_Sphere",
+"AreaType_Cone"
+]
+},
+{
+"t": "enum",
+"v": [
+"Lever",
+"Button"
+]
+}
+],
+"Slot size": [
+{
+"t": "enum",
+"v": [
+"Small",
+"Large"
+]
+}
+],
+"UI Name": [
+{
+"t": "i16"
+}
+],
+"UI Description": [
+{
+"t": "i16"
+}
+],
+"UI BlackSmith Popup Description": [
+{
+"t": "i16"
+}
+],
+"Target object": [
+{
+"t": "enum",
+"v": [
+"Invalid",
+"Weapon",
+"Armour"
+]
+}
+],
+"Position from locator only": [
+{
+"t": "bool"
+}
+],
+"Ground Effect": [
+{
+"t": "bool"
+}
+],
+"Base Radius": [
+{
+"t": "f32"
+}
+],
+"End Radius": [
+{
+"t": "f32"
+}
+],
+"Height": [
+{
+"t": "f32"
+}
+],
+"Do Y Checked": [
+{
+"t": "bool"
+}
+],
+"Damage Timer": [
+{
+"t": "f32"
+}
+],
+"3D Check ": [
+{
+"t": "bool"
+}
+],
+"Radius": [
+{
+"t": "f32"
+}
+],
+"Start Radius": [
+{
+"t": "f32"
+}
+],
+"Outer Radius": [
+{
+"t": "f32"
+}
+],
+"Inner Radius": [
+{
+"t": "f32"
+}
+],
+"Damage": [
+{
+"t": "i32"
+}
+],
+"Knockback": [
+{
+"t": "enum",
+"v": [
+"none",
+"weak",
+"medium",
+"strong",
+"over",
+"air",
+"mega"
+]
+}
+],
+"Multiple Hit Delay": [
+{
+"t": "f32"
+}
+],
+"Battle score duration": [
+{
+"t": "f32"
+}
+],
+"Battle score peakplay duration": [
+{
+"t": "f32"
+}
+],
+"Battle score intensity after peakplay": [
+{
+"t": "f32"
+}
+],
+"Override boss camera": [
+{
+"t": "bool"
+}
+],
+"Entered": [
+{
+"t": "bool"
+}
+],
+"Empty Elco's Fuel When Activated": [
+{
+"t": "bool"
+}
+],
+"SavePoint Name": [
+{
+"t": "u16"
+}
+],
+"SavePoint Location Name": [
+{
+"t": "u16"
+}
+],
+"Sector Ids": [
+{
+"t": "u16"
+}
+],
+"Don't Ever Pause": [
+{
+"t": "bool"
+}
+],
+"Pinned": [
+{
+"t": "bool"
+}
+],
+"Min timeblock": [
+{
+"t": "u16"
+}
+],
+"Max timeblock": [
+{
+"t": "u16"
+}
+],
+"Seq Start Time": [
+{
+"t": "f32"
+}
+],
+"Seq End Time": [
+{
+"t": "f32"
+}
+],
+"Seq Scale": [
+{
+"t": "f32"
+}
+],
+"Damage Multiplier": [
+{
+"t": "f32"
+}
+],
+"Seq PosOnly": [
+{
+"t": "bool"
+}
+],
+"Seq ScaleAccumulative": [
+{
+"t": "bool"
+}
+],
+"Sequence knockback level": [
+{
+"t": "enum",
+"v": [
+"none",
+"weak",
+"medium",
+"strong",
+"over",
+"air",
+"mega"
+]
+}
+],
+"Multiple Hits allowed": [
+{
+"t": "bool"
+}
+],
+"Sequence time": [
+{
+"t": "f32"
+}
+],
+"Sequence delay": [
+{
+"t": "f32"
+}
+],
+"Sequence scale start": [
+{
+"t": "f32"
+}
+],
+"Sequence scale end": [
+{
+"t": "f32"
+}
+],
+"Sequence Damage Multiplier": [
+{
+"t": "f32"
+}
+],
+"Animation state": [
+{
+"t": "enum",
+"v": [
+"ANIMID_NONE",
+"ANIMID_SPAWN",
+"ANIMID_IDLE_NORMAL",
+"ANIMID_IDLE_AMUSING_01",
+"ANIMID_IDLE_AMUSING_02",
+"ANIMID_IDLE_STRAFE",
+"ANIMID_WALK",
+"ANIMID_RUN",
+"ANIMID_WALK_BACKWARDS",
+"ANIMID_RUN_BACKWARDS",
+"ANIMID_WALK_LEFT",
+"ANIMID_RUN_LEFT",
+"ANIMID_WALK_RIGHT",
+"ANIMID_RUN_RIGHT",
+"ANIMID_TEETER",
+"ANIMID_TURN_LEFT_045",
+"ANIMID_TURN_LEFT_090",
+"ANIMID_TURN_LEFT_135",
+"ANIMID_TURN_LEFT_180",
+"ANIMID_TURN_RIGHT_045",
+"ANIMID_TURN_RIGHT_090",
+"ANIMID_TURN_RIGHT_135",
+"ANIMID_TURN_RIGHT_180",
+"ANIMID_DEATH_BACK_SMALL",
+"ANIMID_DEATH_BACK_BIG",
+"ANIMID_DEATH_FRONT_SMALL",
+"ANIMID_DEATH_FRONT_BIG",
+"ANIMID_NORMAL_JUMP_UP",
+"ANIMID_NORMAL_JUMP_DOWN",
+"ANIMID_NORMAL_JUMP_FORWARD",
+"ANIMID_ROCKET_HOVER_INTO",
+"ANIMID_ROCKET_HOVER_LOOP",
+"ANIMID_ROCKET_HOVER_OUT",
+"ANIMID_ROCKET_FOWARD_LOOP",
+"ANIMID_ROCKET_FALL",
+"ANIMID_ROCKET_LAND",
+"ANIMID_FALL_START",
+"ANIMID_FALL_LONG",
+"ANIMID_FALL_ON_FRONT",
+"ANIMID_FALL_ON_BACK",
+"ANIMID_UP_FROM_FRONT",
+"ANIMID_UP_FROM_BACK",
+"ANIMID_GETHIT_FRONT_WEAK",
+"ANIMID_GETHIT_FRONT_MEDIUM",
+"ANIMID_GETHIT_FRONT_STRONG",
+"ANIMID_GETHIT_FRONT_OVER",
+"ANIMID_GETHIT_FRONT_AIR",
+"ANIMID_GETHIT_FRONT_MEGA",
+"ANIMID_GETHIT_BACK_WEAK",
+"ANIMID_GETHIT_BACK_MEDIUM",
+"ANIMID_GETHIT_BACK_STRONG",
+"ANIMID_GETHIT_BACK_OVER",
+"ANIMID_GETHIT_BACK_AIR",
+"ANIMID_GETHIT_BACK_MEGA",
+"ANIMID_GETHIT_STRAFE",
+"ANIMID_WEAPON_OUT",
+"ANIMID_CLIMB_UP_START",
+"ANIMID_CLIMB_UP",
+"ANIMID_CLIMB_UP_END",
+"ANIMID_CLIMB_DOWN_START",
+"ANIMID_CLIMB_DOWN",
+"ANIMID_CLIMB_DOWN_END",
+"ANIMID_WALL_CLIMB_UP_START",
+"ANIMID_WALL_CLIMB_UP",
+"ANIMID_WALL_CLIMB_UP_END",
+"ANIMID_WALL_CLIMB_DOWN_START",
+"ANIMID_WALL_CLIMB_DOWN",
+"ANIMID_WALL_CLIMB_DOWN_END",
+"ANIMID_WALL_CLIMB_LEFT",
+"ANIMID_WALL_CLIMB_RIGHT",
+"ANIMID_PUSH_START",
+"ANIMID_PUSH",
+"ANIMID_PUSH_END",
+"ANIMID_PULL_START",
+"ANIMID_PULL",
+"ANIMID_PULL_END",
+"ANIMID_PUSH_BUTTON",
+"ANIMID_BREAK_OBJECT",
+"ANIMID_PUSH_DOOR_OPEN",
+"ANIMID_PUSH_DOOR_LOCKED",
+"ANIMID_LEVER_ON",
+"ANIMID_LEVER_OFF",
+"ANIMID_OPEN_CHEST",
+"ANIMID_CLOSE_CHEST",
+"ANIMID_WIND_UP",
+"ANIMID_TALK_NORMAL",
+"ANIMID_TALK_HAPPY",
+"ANIMID_TALK_SAD",
+"ANIMID_TALK_ANGRY",
+"ANIMID_SAD",
+"ANIMID_HAPPY",
+"ANIMID_LAUGH",
+"ANIMID_NOD",
+"ANIMID_SHAKE_HEAD",
+"ANIMID_SHRUG",
+"ANIMID_FOLD_ARMS",
+"ANIMID_POINT",
+"ANIMID_STOP_SIGNAL",
+"ANIMID_SHAKE_FIST",
+"ANIMID_ANIMID_BECKON",
+"ANIMID_LOOK_AROUND",
+"ANIMID_GIVE",
+"ANIMID_RECEIVE",
+"ANIMID_BLIND_START",
+"ANIMID_BLIND_IDLE",
+"ANIMID_WEAPON_BACK",
+"ANIMID_BLOCK_START",
+"ANIMID_BLOCK_IDLE",
+"ANIMID_BLOCK_END",
+"ANIMID_ROLL_LEFT",
+"ANIMID_ROLL_RIGHT",
+"ANIMID_ROLL_BACK",
+"ANIMID_ROLL_FORWARD",
+"ANIMID_BATTLE_CRY",
+"ANIMID_ATTACK_WEAK",
+"ANIMID_ATTACK_WEAK_2",
+"ANIMID_ATTACK_STRONG",
+"ANIMID_ATTACK_STRONG_2",
+"ANIMID_ATTACK_FAILED_WEAK",
+"ANIMID_ATTACK_FAILED_STRONG",
+"ANIMID_ATTACK_COMBO1",
+"ANIMID_ATTACK_COMBO2",
+"ANIMID_ATTACK_COMBO3",
+"ANIMID_ATTACK_COMBO4",
+"ANIMID_ATTACK_COMBO5",
+"ANIMID_ATTACK_COMBO6",
+"ANIMID_ATTACK_COMBO7",
+"ANIMID_ATTACK_COMBO8",
+"ANIMID_ATTACK_JUGGLE1",
+"ANIMID_ATTACK_JUGGLE2",
+"ANIMID_ATTACK_CHARGE",
+"ANIMID_ATTACK_SWEEP",
+"ANIMID_ATTACK_STRAFE_SWEEP",
+"ANIMID_MISSILE_COMBO1",
+"ANIMID_MISSILE_COMBO2",
+"ANIMID_MISSILE_COMBO3",
+"ANIMID_MISSILE_COMBO4",
+"ANIMID_MISSILE_COMBO5",
+"ANIMID_MISSILE_COMBO6",
+"ANIMID_MISSILE_COMBO7",
+"ANIMID_MISSILE_STRAFE_COMBO1",
+"ANIMID_MISSILE_STRAFE_COMBO2",
+"ANIMID_MISSILE_STRAFE_COMBO3",
+"ANIMID_SKILL_01",
+"ANIMID_SKILL_02",
+"ANIMID_SKILL_03",
+"ANIMID_SKILL_04",
+"ANIMID_SKILL_05",
+"ANIMID_SKILL_06",
+"ANIMID_SKILL_07",
+"ANIMID_SKILL_08",
+"ANIMID_MISSILE_AIM_CIRCLE",
+"ANIMID_MISSILE_AIM_STRAIGHT",
+"ANIMID_MISSILE_AIM_STRAFE",
+"ANIMID_ITEM_USE",
+"ANIMID_OPEN_DOOR",
+"ANIMID_SOUL_LEAVING",
+"ANIMID_SOUL_FLOATING",
+"ANIMID_SOUL_RETURN",
+"ANIMID_RECEIVE_SOULS",
+"ANIMID_SUMMONER_CHARGE",
+"ANIMID_SUMMONER_WAIT",
+"ANIMID_SUMMONER_RECEIVE",
+"ANIMID_SUMMONER_MORPH_INTO",
+"ANIMID_SUMMONER_MORPH_OUT",
+"ANIMID_ITEM_DROP_SPAWN",
+"ANIMID_ITEM_DROP_IDLE",
+"ANIMID_ITEM_DROP_PICKUP",
+"ANIMID_VULNERABLE",
+"ANIMID_VICTORYDANCE1",
+"ANIMID_MOVE",
+"ANIMID_BODYNORMAL",
+"ANIMID_BODYHAPPY",
+"ANIMID_BODYSHYSAD",
+"ANIMID_BODYREADYFORACTION",
+"ANIMID_BODYINTHOUGHT",
+"ANIMID_BODYPROUD",
+"ANIMID_HIDER_HIDING",
+"ANIMID_HIDER_REVEALING",
+"ANIMID_HIDER_HIDDEN",
+"ANIMID_HIDER_IDLE1",
+"ANIMID_HIDER_IDLE2",
+"ANIMID_HIDER_IDLE3",
+"ANIMID_STUN_START",
+"ANIMID_STUN_LOOP",
+"ANIMID_STUN_END",
+"ANIMID_DODGE_LEFT",
+"ANIMID_DODGE_RIGHT",
+"ANIMID_DODGE_BACK",
+"ANIMID_TELEPORT_OUT",
+"ANIMID_TELEPORT_IN",
+"ANIMID_DESPAWN",
+"PSUEDOSTATE_TSA",
+"ANIMID_WEAPON_SWAP_STRAFE",
+"ANIMID_STRAFE_RELOAD_START",
+"ANIMID_STRAFE_RELOAD_END"
+]
+}
+],
+"Upper body": [
+{
+"t": "bool"
+}
+],
+"Animation Speed": [
+{
+"t": "f32"
+}
+],
+"Attach effect ": [
+{
+"t": "bool"
+}
+],
+"Effect Auto Texture": [
+{
+"t": "bool"
+}
+],
+"Effect Should Stop on Animation End": [
+{
+"t": "bool"
+}
+],
+"Front Defense": [
+{
+"t": "enum",
+"v": [
+"Vulnerable",
+"MeleeArmoured",
+"MissileArmoured",
+"FullArmoured",
+"Blocking",
+"KnockBackOnly",
+"DamageOnly",
+"Invulnerable",
+"MissileProtected"
+]
+}
+],
+"Back Defense": [
+{
+"t": "enum",
+"v": [
+"Vulnerable",
+"MeleeArmoured",
+"MissileArmoured",
+"FullArmoured",
+"Blocking",
+"KnockBackOnly",
+"DamageOnly",
+"Invulnerable",
+"MissileProtected"
+]
+}
+],
+"Looping": [
+{
+"t": "bool"
+}
+],
+"Can interrupt transition": [
+{
+"t": "bool"
+}
+],
+"SphereMode": [
+{
+"t": "enum",
+"v": [
+"AllVulnerable",
+"AllInvulnerable",
+"NamedVulnerable"
+]
+}
+],
+"Target state": [
+{
+"t": "enum",
+"v": [
+"ANIMID_NONE",
+"ANIMID_SPAWN",
+"ANIMID_IDLE_NORMAL",
+"ANIMID_IDLE_AMUSING_01",
+"ANIMID_IDLE_AMUSING_02",
+"ANIMID_IDLE_STRAFE",
+"ANIMID_WALK",
+"ANIMID_RUN",
+"ANIMID_WALK_BACKWARDS",
+"ANIMID_RUN_BACKWARDS",
+"ANIMID_WALK_LEFT",
+"ANIMID_RUN_LEFT",
+"ANIMID_WALK_RIGHT",
+"ANIMID_RUN_RIGHT",
+"ANIMID_TEETER",
+"ANIMID_TURN_LEFT_045",
+"ANIMID_TURN_LEFT_090",
+"ANIMID_TURN_LEFT_135",
+"ANIMID_TURN_LEFT_180",
+"ANIMID_TURN_RIGHT_045",
+"ANIMID_TURN_RIGHT_090",
+"ANIMID_TURN_RIGHT_135",
+"ANIMID_TURN_RIGHT_180",
+"ANIMID_DEATH_BACK_SMALL",
+"ANIMID_DEATH_BACK_BIG",
+"ANIMID_DEATH_FRONT_SMALL",
+"ANIMID_DEATH_FRONT_BIG",
+"ANIMID_NORMAL_JUMP_UP",
+"ANIMID_NORMAL_JUMP_DOWN",
+"ANIMID_NORMAL_JUMP_FORWARD",
+"ANIMID_ROCKET_HOVER_INTO",
+"ANIMID_ROCKET_HOVER_LOOP",
+"ANIMID_ROCKET_HOVER_OUT",
+"ANIMID_ROCKET_FOWARD_LOOP",
+"ANIMID_ROCKET_FALL",
+"ANIMID_ROCKET_LAND",
+"ANIMID_FALL_START",
+"ANIMID_FALL_LONG",
+"ANIMID_FALL_ON_FRONT",
+"ANIMID_FALL_ON_BACK",
+"ANIMID_UP_FROM_FRONT",
+"ANIMID_UP_FROM_BACK",
+"ANIMID_GETHIT_FRONT_WEAK",
+"ANIMID_GETHIT_FRONT_MEDIUM",
+"ANIMID_GETHIT_FRONT_STRONG",
+"ANIMID_GETHIT_FRONT_OVER",
+"ANIMID_GETHIT_FRONT_AIR",
+"ANIMID_GETHIT_FRONT_MEGA",
+"ANIMID_GETHIT_BACK_WEAK",
+"ANIMID_GETHIT_BACK_MEDIUM",
+"ANIMID_GETHIT_BACK_STRONG",
+"ANIMID_GETHIT_BACK_OVER",
+"ANIMID_GETHIT_BACK_AIR",
+"ANIMID_GETHIT_BACK_MEGA",
+"ANIMID_GETHIT_STRAFE",
+"ANIMID_WEAPON_OUT",
+"ANIMID_CLIMB_UP_START",
+"ANIMID_CLIMB_UP",
+"ANIMID_CLIMB_UP_END",
+"ANIMID_CLIMB_DOWN_START",
+"ANIMID_CLIMB_DOWN",
+"ANIMID_CLIMB_DOWN_END",
+"ANIMID_WALL_CLIMB_UP_START",
+"ANIMID_WALL_CLIMB_UP",
+"ANIMID_WALL_CLIMB_UP_END",
+"ANIMID_WALL_CLIMB_DOWN_START",
+"ANIMID_WALL_CLIMB_DOWN",
+"ANIMID_WALL_CLIMB_DOWN_END",
+"ANIMID_WALL_CLIMB_LEFT",
+"ANIMID_WALL_CLIMB_RIGHT",
+"ANIMID_PUSH_START",
+"ANIMID_PUSH",
+"ANIMID_PUSH_END",
+"ANIMID_PULL_START",
+"ANIMID_PULL",
+"ANIMID_PULL_END",
+"ANIMID_PUSH_BUTTON",
+"ANIMID_BREAK_OBJECT",
+"ANIMID_PUSH_DOOR_OPEN",
+"ANIMID_PUSH_DOOR_LOCKED",
+"ANIMID_LEVER_ON",
+"ANIMID_LEVER_OFF",
+"ANIMID_OPEN_CHEST",
+"ANIMID_CLOSE_CHEST",
+"ANIMID_WIND_UP",
+"ANIMID_TALK_NORMAL",
+"ANIMID_TALK_HAPPY",
+"ANIMID_TALK_SAD",
+"ANIMID_TALK_ANGRY",
+"ANIMID_SAD",
+"ANIMID_HAPPY",
+"ANIMID_LAUGH",
+"ANIMID_NOD",
+"ANIMID_SHAKE_HEAD",
+"ANIMID_SHRUG",
+"ANIMID_FOLD_ARMS",
+"ANIMID_POINT",
+"ANIMID_STOP_SIGNAL",
+"ANIMID_SHAKE_FIST",
+"ANIMID_ANIMID_BECKON",
+"ANIMID_LOOK_AROUND",
+"ANIMID_GIVE",
+"ANIMID_RECEIVE",
+"ANIMID_BLIND_START",
+"ANIMID_BLIND_IDLE",
+"ANIMID_WEAPON_BACK",
+"ANIMID_BLOCK_START",
+"ANIMID_BLOCK_IDLE",
+"ANIMID_BLOCK_END",
+"ANIMID_ROLL_LEFT",
+"ANIMID_ROLL_RIGHT",
+"ANIMID_ROLL_BACK",
+"ANIMID_ROLL_FORWARD",
+"ANIMID_BATTLE_CRY",
+"ANIMID_ATTACK_WEAK",
+"ANIMID_ATTACK_WEAK_2",
+"ANIMID_ATTACK_STRONG",
+"ANIMID_ATTACK_STRONG_2",
+"ANIMID_ATTACK_FAILED_WEAK",
+"ANIMID_ATTACK_FAILED_STRONG",
+"ANIMID_ATTACK_COMBO1",
+"ANIMID_ATTACK_COMBO2",
+"ANIMID_ATTACK_COMBO3",
+"ANIMID_ATTACK_COMBO4",
+"ANIMID_ATTACK_COMBO5",
+"ANIMID_ATTACK_COMBO6",
+"ANIMID_ATTACK_COMBO7",
+"ANIMID_ATTACK_COMBO8",
+"ANIMID_ATTACK_JUGGLE1",
+"ANIMID_ATTACK_JUGGLE2",
+"ANIMID_ATTACK_CHARGE",
+"ANIMID_ATTACK_SWEEP",
+"ANIMID_ATTACK_STRAFE_SWEEP",
+"ANIMID_MISSILE_COMBO1",
+"ANIMID_MISSILE_COMBO2",
+"ANIMID_MISSILE_COMBO3",
+"ANIMID_MISSILE_COMBO4",
+"ANIMID_MISSILE_COMBO5",
+"ANIMID_MISSILE_COMBO6",
+"ANIMID_MISSILE_COMBO7",
+"ANIMID_MISSILE_STRAFE_COMBO1",
+"ANIMID_MISSILE_STRAFE_COMBO2",
+"ANIMID_MISSILE_STRAFE_COMBO3",
+"ANIMID_SKILL_01",
+"ANIMID_SKILL_02",
+"ANIMID_SKILL_03",
+"ANIMID_SKILL_04",
+"ANIMID_SKILL_05",
+"ANIMID_SKILL_06",
+"ANIMID_SKILL_07",
+"ANIMID_SKILL_08",
+"ANIMID_MISSILE_AIM_CIRCLE",
+"ANIMID_MISSILE_AIM_STRAIGHT",
+"ANIMID_MISSILE_AIM_STRAFE",
+"ANIMID_ITEM_USE",
+"ANIMID_OPEN_DOOR",
+"ANIMID_SOUL_LEAVING",
+"ANIMID_SOUL_FLOATING",
+"ANIMID_SOUL_RETURN",
+"ANIMID_RECEIVE_SOULS",
+"ANIMID_SUMMONER_CHARGE",
+"ANIMID_SUMMONER_WAIT",
+"ANIMID_SUMMONER_RECEIVE",
+"ANIMID_SUMMONER_MORPH_INTO",
+"ANIMID_SUMMONER_MORPH_OUT",
+"ANIMID_ITEM_DROP_SPAWN",
+"ANIMID_ITEM_DROP_IDLE",
+"ANIMID_ITEM_DROP_PICKUP",
+"ANIMID_VULNERABLE",
+"ANIMID_VICTORYDANCE1",
+"ANIMID_MOVE",
+"ANIMID_BODYNORMAL",
+"ANIMID_BODYHAPPY",
+"ANIMID_BODYSHYSAD",
+"ANIMID_BODYREADYFORACTION",
+"ANIMID_BODYINTHOUGHT",
+"ANIMID_BODYPROUD",
+"ANIMID_HIDER_HIDING",
+"ANIMID_HIDER_REVEALING",
+"ANIMID_HIDER_HIDDEN",
+"ANIMID_HIDER_IDLE1",
+"ANIMID_HIDER_IDLE2",
+"ANIMID_HIDER_IDLE3",
+"ANIMID_STUN_START",
+"ANIMID_STUN_LOOP",
+"ANIMID_STUN_END",
+"ANIMID_DODGE_LEFT",
+"ANIMID_DODGE_RIGHT",
+"ANIMID_DODGE_BACK",
+"ANIMID_TELEPORT_OUT",
+"ANIMID_TELEPORT_IN",
+"ANIMID_DESPAWN",
+"PSUEDOSTATE_TSA",
+"ANIMID_WEAPON_SWAP_STRAFE",
+"ANIMID_STRAFE_RELOAD_START",
+"ANIMID_STRAFE_RELOAD_END"
+]
+}
+],
+"No interrupt": [
+{
+"t": "bool"
+}
+],
+"Blend time": [
+{
+"t": "f32"
+}
+],
+"Connection Type": [
+{
+"t": "i32"
+}
+],
+"Num State Details": [
+{
+"t": "u32"
+}
+],
+"State": [
+{
+"t": "enum",
+"v": [
+"ANIMID_NONE",
+"ANIMID_SPAWN",
+"ANIMID_IDLE_NORMAL",
+"ANIMID_IDLE_AMUSING_01",
+"ANIMID_IDLE_AMUSING_02",
+"ANIMID_IDLE_STRAFE",
+"ANIMID_WALK",
+"ANIMID_RUN",
+"ANIMID_WALK_BACKWARDS",
+"ANIMID_RUN_BACKWARDS",
+"ANIMID_WALK_LEFT",
+"ANIMID_RUN_LEFT",
+"ANIMID_WALK_RIGHT",
+"ANIMID_RUN_RIGHT",
+"ANIMID_TEETER",
+"ANIMID_TURN_LEFT_045",
+"ANIMID_TURN_LEFT_090",
+"ANIMID_TURN_LEFT_135",
+"ANIMID_TURN_LEFT_180",
+"ANIMID_TURN_RIGHT_045",
+"ANIMID_TURN_RIGHT_090",
+"ANIMID_TURN_RIGHT_135",
+"ANIMID_TURN_RIGHT_180",
+"ANIMID_DEATH_BACK_SMALL",
+"ANIMID_DEATH_BACK_BIG",
+"ANIMID_DEATH_FRONT_SMALL",
+"ANIMID_DEATH_FRONT_BIG",
+"ANIMID_NORMAL_JUMP_UP",
+"ANIMID_NORMAL_JUMP_DOWN",
+"ANIMID_NORMAL_JUMP_FORWARD",
+"ANIMID_ROCKET_HOVER_INTO",
+"ANIMID_ROCKET_HOVER_LOOP",
+"ANIMID_ROCKET_HOVER_OUT",
+"ANIMID_ROCKET_FOWARD_LOOP",
+"ANIMID_ROCKET_FALL",
+"ANIMID_ROCKET_LAND",
+"ANIMID_FALL_START",
+"ANIMID_FALL_LONG",
+"ANIMID_FALL_ON_FRONT",
+"ANIMID_FALL_ON_BACK",
+"ANIMID_UP_FROM_FRONT",
+"ANIMID_UP_FROM_BACK",
+"ANIMID_GETHIT_FRONT_WEAK",
+"ANIMID_GETHIT_FRONT_MEDIUM",
+"ANIMID_GETHIT_FRONT_STRONG",
+"ANIMID_GETHIT_FRONT_OVER",
+"ANIMID_GETHIT_FRONT_AIR",
+"ANIMID_GETHIT_FRONT_MEGA",
+"ANIMID_GETHIT_BACK_WEAK",
+"ANIMID_GETHIT_BACK_MEDIUM",
+"ANIMID_GETHIT_BACK_STRONG",
+"ANIMID_GETHIT_BACK_OVER",
+"ANIMID_GETHIT_BACK_AIR",
+"ANIMID_GETHIT_BACK_MEGA",
+"ANIMID_GETHIT_STRAFE",
+"ANIMID_WEAPON_OUT",
+"ANIMID_CLIMB_UP_START",
+"ANIMID_CLIMB_UP",
+"ANIMID_CLIMB_UP_END",
+"ANIMID_CLIMB_DOWN_START",
+"ANIMID_CLIMB_DOWN",
+"ANIMID_CLIMB_DOWN_END",
+"ANIMID_WALL_CLIMB_UP_START",
+"ANIMID_WALL_CLIMB_UP",
+"ANIMID_WALL_CLIMB_UP_END",
+"ANIMID_WALL_CLIMB_DOWN_START",
+"ANIMID_WALL_CLIMB_DOWN",
+"ANIMID_WALL_CLIMB_DOWN_END",
+"ANIMID_WALL_CLIMB_LEFT",
+"ANIMID_WALL_CLIMB_RIGHT",
+"ANIMID_PUSH_START",
+"ANIMID_PUSH",
+"ANIMID_PUSH_END",
+"ANIMID_PULL_START",
+"ANIMID_PULL",
+"ANIMID_PULL_END",
+"ANIMID_PUSH_BUTTON",
+"ANIMID_BREAK_OBJECT",
+"ANIMID_PUSH_DOOR_OPEN",
+"ANIMID_PUSH_DOOR_LOCKED",
+"ANIMID_LEVER_ON",
+"ANIMID_LEVER_OFF",
+"ANIMID_OPEN_CHEST",
+"ANIMID_CLOSE_CHEST",
+"ANIMID_WIND_UP",
+"ANIMID_TALK_NORMAL",
+"ANIMID_TALK_HAPPY",
+"ANIMID_TALK_SAD",
+"ANIMID_TALK_ANGRY",
+"ANIMID_SAD",
+"ANIMID_HAPPY",
+"ANIMID_LAUGH",
+"ANIMID_NOD",
+"ANIMID_SHAKE_HEAD",
+"ANIMID_SHRUG",
+"ANIMID_FOLD_ARMS",
+"ANIMID_POINT",
+"ANIMID_STOP_SIGNAL",
+"ANIMID_SHAKE_FIST",
+"ANIMID_ANIMID_BECKON",
+"ANIMID_LOOK_AROUND",
+"ANIMID_GIVE",
+"ANIMID_RECEIVE",
+"ANIMID_BLIND_START",
+"ANIMID_BLIND_IDLE",
+"ANIMID_WEAPON_BACK",
+"ANIMID_BLOCK_START",
+"ANIMID_BLOCK_IDLE",
+"ANIMID_BLOCK_END",
+"ANIMID_ROLL_LEFT",
+"ANIMID_ROLL_RIGHT",
+"ANIMID_ROLL_BACK",
+"ANIMID_ROLL_FORWARD",
+"ANIMID_BATTLE_CRY",
+"ANIMID_ATTACK_WEAK",
+"ANIMID_ATTACK_WEAK_2",
+"ANIMID_ATTACK_STRONG",
+"ANIMID_ATTACK_STRONG_2",
+"ANIMID_ATTACK_FAILED_WEAK",
+"ANIMID_ATTACK_FAILED_STRONG",
+"ANIMID_ATTACK_COMBO1",
+"ANIMID_ATTACK_COMBO2",
+"ANIMID_ATTACK_COMBO3",
+"ANIMID_ATTACK_COMBO4",
+"ANIMID_ATTACK_COMBO5",
+"ANIMID_ATTACK_COMBO6",
+"ANIMID_ATTACK_COMBO7",
+"ANIMID_ATTACK_COMBO8",
+"ANIMID_ATTACK_JUGGLE1",
+"ANIMID_ATTACK_JUGGLE2",
+"ANIMID_ATTACK_CHARGE",
+"ANIMID_ATTACK_SWEEP",
+"ANIMID_ATTACK_STRAFE_SWEEP",
+"ANIMID_MISSILE_COMBO1",
+"ANIMID_MISSILE_COMBO2",
+"ANIMID_MISSILE_COMBO3",
+"ANIMID_MISSILE_COMBO4",
+"ANIMID_MISSILE_COMBO5",
+"ANIMID_MISSILE_COMBO6",
+"ANIMID_MISSILE_COMBO7",
+"ANIMID_MISSILE_STRAFE_COMBO1",
+"ANIMID_MISSILE_STRAFE_COMBO2",
+"ANIMID_MISSILE_STRAFE_COMBO3",
+"ANIMID_SKILL_01",
+"ANIMID_SKILL_02",
+"ANIMID_SKILL_03",
+"ANIMID_SKILL_04",
+"ANIMID_SKILL_05",
+"ANIMID_SKILL_06",
+"ANIMID_SKILL_07",
+"ANIMID_SKILL_08",
+"ANIMID_MISSILE_AIM_CIRCLE",
+"ANIMID_MISSILE_AIM_STRAIGHT",
+"ANIMID_MISSILE_AIM_STRAFE",
+"ANIMID_ITEM_USE",
+"ANIMID_OPEN_DOOR",
+"ANIMID_SOUL_LEAVING",
+"ANIMID_SOUL_FLOATING",
+"ANIMID_SOUL_RETURN",
+"ANIMID_RECEIVE_SOULS",
+"ANIMID_SUMMONER_CHARGE",
+"ANIMID_SUMMONER_WAIT",
+"ANIMID_SUMMONER_RECEIVE",
+"ANIMID_SUMMONER_MORPH_INTO",
+"ANIMID_SUMMONER_MORPH_OUT",
+"ANIMID_ITEM_DROP_SPAWN",
+"ANIMID_ITEM_DROP_IDLE",
+"ANIMID_ITEM_DROP_PICKUP",
+"ANIMID_VULNERABLE",
+"ANIMID_VICTORYDANCE1",
+"ANIMID_MOVE",
+"ANIMID_BODYNORMAL",
+"ANIMID_BODYHAPPY",
+"ANIMID_BODYSHYSAD",
+"ANIMID_BODYREADYFORACTION",
+"ANIMID_BODYINTHOUGHT",
+"ANIMID_BODYPROUD",
+"ANIMID_HIDER_HIDING",
+"ANIMID_HIDER_REVEALING",
+"ANIMID_HIDER_HIDDEN",
+"ANIMID_HIDER_IDLE1",
+"ANIMID_HIDER_IDLE2",
+"ANIMID_HIDER_IDLE3",
+"ANIMID_STUN_START",
+"ANIMID_STUN_LOOP",
+"ANIMID_STUN_END",
+"ANIMID_DODGE_LEFT",
+"ANIMID_DODGE_RIGHT",
+"ANIMID_DODGE_BACK",
+"ANIMID_TELEPORT_OUT",
+"ANIMID_TELEPORT_IN",
+"ANIMID_DESPAWN",
+"PSUEDOSTATE_TSA",
+"ANIMID_WEAPON_SWAP_STRAFE",
+"ANIMID_STRAFE_RELOAD_START",
+"ANIMID_STRAFE_RELOAD_END"
+]
+}
+],
+"Start Story": [
+{
+"t": "u16"
+}
+],
+"End Story": [
+{
+"t": "u16"
+}
+],
+"Num Splines": [
+{
+"t": "u32"
+}
+],
+"Number Simple": [
+{
+"t": "u32"
+}
+],
+"Solo spawn points": [
+{
+"t": "u32"
+}
+],
+"Spawn Groups": [
+{
+"t": "u32"
+}
+],
+"Parameterisation": [
+{
+"t": "enum",
+"v": [
+"uniform",
+"arc_length"
+]
+}
+],
+"Actual Num": [
+{
+"t": "u32"
+}
+],
+"ControlPointFlags": [
+{
+"t": "enum",
+"v": [
+"none",
+"closed",
+"multiple_end_points"
+]
+}
+],
+"Knots": [
+{
+"t": "f32"
+}
+],
+"Num Elements": [
+{
+"t": "u32"
+}
+],
+"Element Type": [
+{
+"t": "i32"
+}
+],
+"Lookat Type": [
+{
+"t": "enum",
+"v": [
+"None",
+"CameraLookat",
+"LookatPosition",
+"Spline"
+]
+}
+],
+"Lookat Spline Speed": [
+{
+"t": "f32"
+}
+],
+"Transition Time": [
+{
+"t": "f32"
+}
+],
+"Max Interp Dist": [
+{
+"t": "f32"
+}
+],
+"Collides": [
+{
+"t": "bool"
+}
+],
+"Total Time": [
+{
+"t": "f32"
+}
+],
+"Restore State": [
+{
+"t": "bool"
+}
+],
+"Spline Speed": [
+{
+"t": "f32"
+}
+],
+"Play Backwards": [
+{
+"t": "bool"
+}
+],
+"Timed": [
+{
+"t": "bool"
+}
+],
+"Name": [
+{
+"t": "i16"
+}
+],
+"CantBuyDescription": [
+{
+"t": "i16"
+}
+],
+"Ability Group": [
+{
+"t": "enum",
+"v": [
+"Attribute",
+"Skill"
+]
+}
+],
+"Restricted to": [
+{
+"t": "enum",
+"v": [
+"Anyones",
+"Tal",
+"Alice",
+"Buki",
+"Elco"
+]
+}
+],
+"PreRequisite": [
+{
+"t": "enum",
+"v": [
+"AbilityNone",
+"AbilityBonusHPTal",
+"AbilityBonusHPAlice",
+"AbilityBonusHPBuki",
+"AbilityBonusHPElco",
+"AbilityBonusSPTal",
+"AbilityBonusSPAlice",
+"AbilityBonusSPBuki",
+"AbilityBonusSPElco",
+"AbilityBonusPowerTal",
+"AbilityBonusPowerAlice",
+"AbilityBonusPowerBuki",
+"AbilityBonusPowerElco",
+"AbilityBonusEssenceTal",
+"AbilityBonusEssenceAlice",
+"AbilityBonusEssenceBuki",
+"AbilityBonusEssenceElco",
+"AbilityBonusSkill1Tal",
+"AbilityBonusSkill1Alice",
+"AbilityBonusSkill1Buki",
+"AbilityBonusSkill1Elco",
+"AbilityBonusSkill2Tal",
+"AbilityBonusSkill2Alice",
+"AbilityBonusSkill2Buki",
+"AbilityBonusSkill2Elco",
+"AbilityBonusSkill3Tal",
+"AbilityBonusSkill3Alice",
+"AbilityBonusSkill3Buki",
+"AbilityBonusSkill3Elco",
+"AbilityBonusSkill4Tal",
+"AbilityBonusSkill4Alice",
+"AbilityBonusSkill4Buki",
+"AbilityBonusSkill4Elco",
+"AbilityBonusSkill5Tal",
+"AbilityBonusSkill5Alice",
+"AbilityBonusSkill5Buki",
+"AbilityBonusSkill5Elco",
+"AbilityBonusSkill6Tal",
+"AbilityBonusSkill6Alice",
+"AbilityBonusSkill6Buki",
+"AbilityBonusSkill6Elco"
+]
+}
+],
+"Level Requirement": [
+{
+"t": "i32"
+}
+],
+"Base Cost": [
+{
+"t": "i32"
+}
+],
+"Max advances": [
+{
+"t": "i32"
+}
+],
+"Modifier 1": [
+{
+"t": "f32"
+}
+],
+"Armour Item ID": [
+{
+"t": "i32"
+}
+],
+"Object ID": [
+{
+"t": "i32"
+}
+],
+"Locked by default": [
+{
+"t": "bool"
+}
+],
+"Tsa Overrides chest operation": [
+{
+"t": "bool"
+}
+],
+"Distance player uses object from": [
+{
+"t": "f32"
+}
+],
+"Number of Missiles": [
+{
+"t": "i16"
+}
+],
+"Missile Velocity": [
+{
+"t": "f32"
+}
+],
+"Missile Range": [
+{
+"t": "f32"
+}
+],
+"Penetrating": [
+{
+"t": "bool"
+}
+],
+"Collides with walls": [
+{
+"t": "bool"
+}
+],
+"Collides with ground": [
+{
+"t": "bool"
+}
+],
+"Animation": [
+{
+"t": "enum",
+"v": [
+"ANIMID_NONE",
+"ANIMID_SPAWN",
+"ANIMID_IDLE_NORMAL",
+"ANIMID_IDLE_AMUSING_01",
+"ANIMID_IDLE_AMUSING_02",
+"ANIMID_IDLE_STRAFE",
+"ANIMID_WALK",
+"ANIMID_RUN",
+"ANIMID_WALK_BACKWARDS",
+"ANIMID_RUN_BACKWARDS",
+"ANIMID_WALK_LEFT",
+"ANIMID_RUN_LEFT",
+"ANIMID_WALK_RIGHT",
+"ANIMID_RUN_RIGHT",
+"ANIMID_TEETER",
+"ANIMID_TURN_LEFT_045",
+"ANIMID_TURN_LEFT_090",
+"ANIMID_TURN_LEFT_135",
+"ANIMID_TURN_LEFT_180",
+"ANIMID_TURN_RIGHT_045",
+"ANIMID_TURN_RIGHT_090",
+"ANIMID_TURN_RIGHT_135",
+"ANIMID_TURN_RIGHT_180",
+"ANIMID_DEATH_BACK_SMALL",
+"ANIMID_DEATH_BACK_BIG",
+"ANIMID_DEATH_FRONT_SMALL",
+"ANIMID_DEATH_FRONT_BIG",
+"ANIMID_NORMAL_JUMP_UP",
+"ANIMID_NORMAL_JUMP_DOWN",
+"ANIMID_NORMAL_JUMP_FORWARD",
+"ANIMID_ROCKET_HOVER_INTO",
+"ANIMID_ROCKET_HOVER_LOOP",
+"ANIMID_ROCKET_HOVER_OUT",
+"ANIMID_ROCKET_FOWARD_LOOP",
+"ANIMID_ROCKET_FALL",
+"ANIMID_ROCKET_LAND",
+"ANIMID_FALL_START",
+"ANIMID_FALL_LONG",
+"ANIMID_FALL_ON_FRONT",
+"ANIMID_FALL_ON_BACK",
+"ANIMID_UP_FROM_FRONT",
+"ANIMID_UP_FROM_BACK",
+"ANIMID_GETHIT_FRONT_WEAK",
+"ANIMID_GETHIT_FRONT_MEDIUM",
+"ANIMID_GETHIT_FRONT_STRONG",
+"ANIMID_GETHIT_FRONT_OVER",
+"ANIMID_GETHIT_FRONT_AIR",
+"ANIMID_GETHIT_FRONT_MEGA",
+"ANIMID_GETHIT_BACK_WEAK",
+"ANIMID_GETHIT_BACK_MEDIUM",
+"ANIMID_GETHIT_BACK_STRONG",
+"ANIMID_GETHIT_BACK_OVER",
+"ANIMID_GETHIT_BACK_AIR",
+"ANIMID_GETHIT_BACK_MEGA",
+"ANIMID_GETHIT_STRAFE",
+"ANIMID_WEAPON_OUT",
+"ANIMID_CLIMB_UP_START",
+"ANIMID_CLIMB_UP",
+"ANIMID_CLIMB_UP_END",
+"ANIMID_CLIMB_DOWN_START",
+"ANIMID_CLIMB_DOWN",
+"ANIMID_CLIMB_DOWN_END",
+"ANIMID_WALL_CLIMB_UP_START",
+"ANIMID_WALL_CLIMB_UP",
+"ANIMID_WALL_CLIMB_UP_END",
+"ANIMID_WALL_CLIMB_DOWN_START",
+"ANIMID_WALL_CLIMB_DOWN",
+"ANIMID_WALL_CLIMB_DOWN_END",
+"ANIMID_WALL_CLIMB_LEFT",
+"ANIMID_WALL_CLIMB_RIGHT",
+"ANIMID_PUSH_START",
+"ANIMID_PUSH",
+"ANIMID_PUSH_END",
+"ANIMID_PULL_START",
+"ANIMID_PULL",
+"ANIMID_PULL_END",
+"ANIMID_PUSH_BUTTON",
+"ANIMID_BREAK_OBJECT",
+"ANIMID_PUSH_DOOR_OPEN",
+"ANIMID_PUSH_DOOR_LOCKED",
+"ANIMID_LEVER_ON",
+"ANIMID_LEVER_OFF",
+"ANIMID_OPEN_CHEST",
+"ANIMID_CLOSE_CHEST",
+"ANIMID_WIND_UP",
+"ANIMID_TALK_NORMAL",
+"ANIMID_TALK_HAPPY",
+"ANIMID_TALK_SAD",
+"ANIMID_TALK_ANGRY",
+"ANIMID_SAD",
+"ANIMID_HAPPY",
+"ANIMID_LAUGH",
+"ANIMID_NOD",
+"ANIMID_SHAKE_HEAD",
+"ANIMID_SHRUG",
+"ANIMID_FOLD_ARMS",
+"ANIMID_POINT",
+"ANIMID_STOP_SIGNAL",
+"ANIMID_SHAKE_FIST",
+"ANIMID_ANIMID_BECKON",
+"ANIMID_LOOK_AROUND",
+"ANIMID_GIVE",
+"ANIMID_RECEIVE",
+"ANIMID_BLIND_START",
+"ANIMID_BLIND_IDLE",
+"ANIMID_WEAPON_BACK",
+"ANIMID_BLOCK_START",
+"ANIMID_BLOCK_IDLE",
+"ANIMID_BLOCK_END",
+"ANIMID_ROLL_LEFT",
+"ANIMID_ROLL_RIGHT",
+"ANIMID_ROLL_BACK",
+"ANIMID_ROLL_FORWARD",
+"ANIMID_BATTLE_CRY",
+"ANIMID_ATTACK_WEAK",
+"ANIMID_ATTACK_WEAK_2",
+"ANIMID_ATTACK_STRONG",
+"ANIMID_ATTACK_STRONG_2",
+"ANIMID_ATTACK_FAILED_WEAK",
+"ANIMID_ATTACK_FAILED_STRONG",
+"ANIMID_ATTACK_COMBO1",
+"ANIMID_ATTACK_COMBO2",
+"ANIMID_ATTACK_COMBO3",
+"ANIMID_ATTACK_COMBO4",
+"ANIMID_ATTACK_COMBO5",
+"ANIMID_ATTACK_COMBO6",
+"ANIMID_ATTACK_COMBO7",
+"ANIMID_ATTACK_COMBO8",
+"ANIMID_ATTACK_JUGGLE1",
+"ANIMID_ATTACK_JUGGLE2",
+"ANIMID_ATTACK_CHARGE",
+"ANIMID_ATTACK_SWEEP",
+"ANIMID_ATTACK_STRAFE_SWEEP",
+"ANIMID_MISSILE_COMBO1",
+"ANIMID_MISSILE_COMBO2",
+"ANIMID_MISSILE_COMBO3",
+"ANIMID_MISSILE_COMBO4",
+"ANIMID_MISSILE_COMBO5",
+"ANIMID_MISSILE_COMBO6",
+"ANIMID_MISSILE_COMBO7",
+"ANIMID_MISSILE_STRAFE_COMBO1",
+"ANIMID_MISSILE_STRAFE_COMBO2",
+"ANIMID_MISSILE_STRAFE_COMBO3",
+"ANIMID_SKILL_01",
+"ANIMID_SKILL_02",
+"ANIMID_SKILL_03",
+"ANIMID_SKILL_04",
+"ANIMID_SKILL_05",
+"ANIMID_SKILL_06",
+"ANIMID_SKILL_07",
+"ANIMID_SKILL_08",
+"ANIMID_MISSILE_AIM_CIRCLE",
+"ANIMID_MISSILE_AIM_STRAIGHT",
+"ANIMID_MISSILE_AIM_STRAFE",
+"ANIMID_ITEM_USE",
+"ANIMID_OPEN_DOOR",
+"ANIMID_SOUL_LEAVING",
+"ANIMID_SOUL_FLOATING",
+"ANIMID_SOUL_RETURN",
+"ANIMID_RECEIVE_SOULS",
+"ANIMID_SUMMONER_CHARGE",
+"ANIMID_SUMMONER_WAIT",
+"ANIMID_SUMMONER_RECEIVE",
+"ANIMID_SUMMONER_MORPH_INTO",
+"ANIMID_SUMMONER_MORPH_OUT",
+"ANIMID_ITEM_DROP_SPAWN",
+"ANIMID_ITEM_DROP_IDLE",
+"ANIMID_ITEM_DROP_PICKUP",
+"ANIMID_VULNERABLE",
+"ANIMID_VICTORYDANCE1",
+"ANIMID_MOVE",
+"ANIMID_BODYNORMAL",
+"ANIMID_BODYHAPPY",
+"ANIMID_BODYSHYSAD",
+"ANIMID_BODYREADYFORACTION",
+"ANIMID_BODYINTHOUGHT",
+"ANIMID_BODYPROUD",
+"ANIMID_HIDER_HIDING",
+"ANIMID_HIDER_REVEALING",
+"ANIMID_HIDER_HIDDEN",
+"ANIMID_HIDER_IDLE1",
+"ANIMID_HIDER_IDLE2",
+"ANIMID_HIDER_IDLE3",
+"ANIMID_STUN_START",
+"ANIMID_STUN_LOOP",
+"ANIMID_STUN_END",
+"ANIMID_DODGE_LEFT",
+"ANIMID_DODGE_RIGHT",
+"ANIMID_DODGE_BACK",
+"ANIMID_TELEPORT_OUT",
+"ANIMID_TELEPORT_IN",
+"ANIMID_DESPAWN",
+"PSUEDOSTATE_TSA",
+"ANIMID_WEAPON_SWAP_STRAFE",
+"ANIMID_STRAFE_RELOAD_START",
+"ANIMID_STRAFE_RELOAD_END"
+]
+}
+],
+"Strafe Animation": [
+{
+"t": "enum",
+"v": [
+"ANIMID_NONE",
+"ANIMID_SPAWN",
+"ANIMID_IDLE_NORMAL",
+"ANIMID_IDLE_AMUSING_01",
+"ANIMID_IDLE_AMUSING_02",
+"ANIMID_IDLE_STRAFE",
+"ANIMID_WALK",
+"ANIMID_RUN",
+"ANIMID_WALK_BACKWARDS",
+"ANIMID_RUN_BACKWARDS",
+"ANIMID_WALK_LEFT",
+"ANIMID_RUN_LEFT",
+"ANIMID_WALK_RIGHT",
+"ANIMID_RUN_RIGHT",
+"ANIMID_TEETER",
+"ANIMID_TURN_LEFT_045",
+"ANIMID_TURN_LEFT_090",
+"ANIMID_TURN_LEFT_135",
+"ANIMID_TURN_LEFT_180",
+"ANIMID_TURN_RIGHT_045",
+"ANIMID_TURN_RIGHT_090",
+"ANIMID_TURN_RIGHT_135",
+"ANIMID_TURN_RIGHT_180",
+"ANIMID_DEATH_BACK_SMALL",
+"ANIMID_DEATH_BACK_BIG",
+"ANIMID_DEATH_FRONT_SMALL",
+"ANIMID_DEATH_FRONT_BIG",
+"ANIMID_NORMAL_JUMP_UP",
+"ANIMID_NORMAL_JUMP_DOWN",
+"ANIMID_NORMAL_JUMP_FORWARD",
+"ANIMID_ROCKET_HOVER_INTO",
+"ANIMID_ROCKET_HOVER_LOOP",
+"ANIMID_ROCKET_HOVER_OUT",
+"ANIMID_ROCKET_FOWARD_LOOP",
+"ANIMID_ROCKET_FALL",
+"ANIMID_ROCKET_LAND",
+"ANIMID_FALL_START",
+"ANIMID_FALL_LONG",
+"ANIMID_FALL_ON_FRONT",
+"ANIMID_FALL_ON_BACK",
+"ANIMID_UP_FROM_FRONT",
+"ANIMID_UP_FROM_BACK",
+"ANIMID_GETHIT_FRONT_WEAK",
+"ANIMID_GETHIT_FRONT_MEDIUM",
+"ANIMID_GETHIT_FRONT_STRONG",
+"ANIMID_GETHIT_FRONT_OVER",
+"ANIMID_GETHIT_FRONT_AIR",
+"ANIMID_GETHIT_FRONT_MEGA",
+"ANIMID_GETHIT_BACK_WEAK",
+"ANIMID_GETHIT_BACK_MEDIUM",
+"ANIMID_GETHIT_BACK_STRONG",
+"ANIMID_GETHIT_BACK_OVER",
+"ANIMID_GETHIT_BACK_AIR",
+"ANIMID_GETHIT_BACK_MEGA",
+"ANIMID_GETHIT_STRAFE",
+"ANIMID_WEAPON_OUT",
+"ANIMID_CLIMB_UP_START",
+"ANIMID_CLIMB_UP",
+"ANIMID_CLIMB_UP_END",
+"ANIMID_CLIMB_DOWN_START",
+"ANIMID_CLIMB_DOWN",
+"ANIMID_CLIMB_DOWN_END",
+"ANIMID_WALL_CLIMB_UP_START",
+"ANIMID_WALL_CLIMB_UP",
+"ANIMID_WALL_CLIMB_UP_END",
+"ANIMID_WALL_CLIMB_DOWN_START",
+"ANIMID_WALL_CLIMB_DOWN",
+"ANIMID_WALL_CLIMB_DOWN_END",
+"ANIMID_WALL_CLIMB_LEFT",
+"ANIMID_WALL_CLIMB_RIGHT",
+"ANIMID_PUSH_START",
+"ANIMID_PUSH",
+"ANIMID_PUSH_END",
+"ANIMID_PULL_START",
+"ANIMID_PULL",
+"ANIMID_PULL_END",
+"ANIMID_PUSH_BUTTON",
+"ANIMID_BREAK_OBJECT",
+"ANIMID_PUSH_DOOR_OPEN",
+"ANIMID_PUSH_DOOR_LOCKED",
+"ANIMID_LEVER_ON",
+"ANIMID_LEVER_OFF",
+"ANIMID_OPEN_CHEST",
+"ANIMID_CLOSE_CHEST",
+"ANIMID_WIND_UP",
+"ANIMID_TALK_NORMAL",
+"ANIMID_TALK_HAPPY",
+"ANIMID_TALK_SAD",
+"ANIMID_TALK_ANGRY",
+"ANIMID_SAD",
+"ANIMID_HAPPY",
+"ANIMID_LAUGH",
+"ANIMID_NOD",
+"ANIMID_SHAKE_HEAD",
+"ANIMID_SHRUG",
+"ANIMID_FOLD_ARMS",
+"ANIMID_POINT",
+"ANIMID_STOP_SIGNAL",
+"ANIMID_SHAKE_FIST",
+"ANIMID_ANIMID_BECKON",
+"ANIMID_LOOK_AROUND",
+"ANIMID_GIVE",
+"ANIMID_RECEIVE",
+"ANIMID_BLIND_START",
+"ANIMID_BLIND_IDLE",
+"ANIMID_WEAPON_BACK",
+"ANIMID_BLOCK_START",
+"ANIMID_BLOCK_IDLE",
+"ANIMID_BLOCK_END",
+"ANIMID_ROLL_LEFT",
+"ANIMID_ROLL_RIGHT",
+"ANIMID_ROLL_BACK",
+"ANIMID_ROLL_FORWARD",
+"ANIMID_BATTLE_CRY",
+"ANIMID_ATTACK_WEAK",
+"ANIMID_ATTACK_WEAK_2",
+"ANIMID_ATTACK_STRONG",
+"ANIMID_ATTACK_STRONG_2",
+"ANIMID_ATTACK_FAILED_WEAK",
+"ANIMID_ATTACK_FAILED_STRONG",
+"ANIMID_ATTACK_COMBO1",
+"ANIMID_ATTACK_COMBO2",
+"ANIMID_ATTACK_COMBO3",
+"ANIMID_ATTACK_COMBO4",
+"ANIMID_ATTACK_COMBO5",
+"ANIMID_ATTACK_COMBO6",
+"ANIMID_ATTACK_COMBO7",
+"ANIMID_ATTACK_COMBO8",
+"ANIMID_ATTACK_JUGGLE1",
+"ANIMID_ATTACK_JUGGLE2",
+"ANIMID_ATTACK_CHARGE",
+"ANIMID_ATTACK_SWEEP",
+"ANIMID_ATTACK_STRAFE_SWEEP",
+"ANIMID_MISSILE_COMBO1",
+"ANIMID_MISSILE_COMBO2",
+"ANIMID_MISSILE_COMBO3",
+"ANIMID_MISSILE_COMBO4",
+"ANIMID_MISSILE_COMBO5",
+"ANIMID_MISSILE_COMBO6",
+"ANIMID_MISSILE_COMBO7",
+"ANIMID_MISSILE_STRAFE_COMBO1",
+"ANIMID_MISSILE_STRAFE_COMBO2",
+"ANIMID_MISSILE_STRAFE_COMBO3",
+"ANIMID_SKILL_01",
+"ANIMID_SKILL_02",
+"ANIMID_SKILL_03",
+"ANIMID_SKILL_04",
+"ANIMID_SKILL_05",
+"ANIMID_SKILL_06",
+"ANIMID_SKILL_07",
+"ANIMID_SKILL_08",
+"ANIMID_MISSILE_AIM_CIRCLE",
+"ANIMID_MISSILE_AIM_STRAIGHT",
+"ANIMID_MISSILE_AIM_STRAFE",
+"ANIMID_ITEM_USE",
+"ANIMID_OPEN_DOOR",
+"ANIMID_SOUL_LEAVING",
+"ANIMID_SOUL_FLOATING",
+"ANIMID_SOUL_RETURN",
+"ANIMID_RECEIVE_SOULS",
+"ANIMID_SUMMONER_CHARGE",
+"ANIMID_SUMMONER_WAIT",
+"ANIMID_SUMMONER_RECEIVE",
+"ANIMID_SUMMONER_MORPH_INTO",
+"ANIMID_SUMMONER_MORPH_OUT",
+"ANIMID_ITEM_DROP_SPAWN",
+"ANIMID_ITEM_DROP_IDLE",
+"ANIMID_ITEM_DROP_PICKUP",
+"ANIMID_VULNERABLE",
+"ANIMID_VICTORYDANCE1",
+"ANIMID_MOVE",
+"ANIMID_BODYNORMAL",
+"ANIMID_BODYHAPPY",
+"ANIMID_BODYSHYSAD",
+"ANIMID_BODYREADYFORACTION",
+"ANIMID_BODYINTHOUGHT",
+"ANIMID_BODYPROUD",
+"ANIMID_HIDER_HIDING",
+"ANIMID_HIDER_REVEALING",
+"ANIMID_HIDER_HIDDEN",
+"ANIMID_HIDER_IDLE1",
+"ANIMID_HIDER_IDLE2",
+"ANIMID_HIDER_IDLE3",
+"ANIMID_STUN_START",
+"ANIMID_STUN_LOOP",
+"ANIMID_STUN_END",
+"ANIMID_DODGE_LEFT",
+"ANIMID_DODGE_RIGHT",
+"ANIMID_DODGE_BACK",
+"ANIMID_TELEPORT_OUT",
+"ANIMID_TELEPORT_IN",
+"ANIMID_DESPAWN",
+"PSUEDOSTATE_TSA",
+"ANIMID_WEAPON_SWAP_STRAFE",
+"ANIMID_STRAFE_RELOAD_START",
+"ANIMID_STRAFE_RELOAD_END"
+]
+}
+],
+"Is full body": [
+{
+"t": "bool"
+}
+],
+"Weapon code concat": [
+{
+"t": "bool"
+}
+],
+"Missile Deflection(degs)": [
+{
+"t": "f32"
+}
+],
+"Number of bounces": [
+{
+"t": "i16"
+}
+],
+"Strafe Velocity (mps)": [
+{
+"t": "f32"
+}
+],
+"1st Person Forwards speed (percent)": [
+{
+"t": "u8"
+}
+],
+"1st Person Backwards speed (percent)": [
+{
+"t": "u8"
+}
+],
+"1st Person Strafe speed (percent)": [
+{
+"t": "u8"
+}
+],
+"Should Play Hit Effect": [
+{
+"t": "bool"
+}
+],
+"Play Effect On Ground": [
+{
+"t": "bool"
+}
+],
+"Attack Type ": [
+{
+"t": "enum",
+"v": [
+"Melee",
+"Range",
+"Area",
+"SpiritStrike",
+"Suicide"
+]
+}
+],
+"Base damage": [
+{
+"t": "i32"
+}
+],
+"Random damage": [
+{
+"t": "i32"
+}
+],
+"Buildup Speed": [
+{
+"t": "enum",
+"v": [
+"None",
+"Quick",
+"Medium",
+"Long"
+]
+}
+],
+"Recovery Speed": [
+{
+"t": "enum",
+"v": [
+"None",
+"Quick",
+"Medium",
+"Long"
+]
+}
+],
+"Attack Strength": [
+{
+"t": "enum",
+"v": [
+"asMelee",
+"asMissile",
+"asSkill",
+"asGuaranteed"
+]
+}
+],
+"Attack Material": [
+{
+"t": "enum",
+"v": [
+"Metal Slash",
+"Non-Metal Slash",
+"Club/Crush",
+"Bullet/Puncture",
+"Goo/Spit",
+"Magic"
+]
+}
+],
+"Chance of causing critical hit": [
+{
+"t": "f32"
+}
+],
+"Critical hit damage multiplier": [
+{
+"t": "f32"
+}
+],
+"Knockbacks stop 1st person": [
+{
+"t": "bool"
+}
+],
+"Secondary starts when primary terminates": [
+{
+"t": "bool"
+}
+],
+"Secondary Starts on hit": [
+{
+"t": "bool"
+}
+],
+"Uses Weapon Data": [
+{
+"t": "bool"
+}
+],
+"Secondary Starts": [
+{
+"t": "enum",
+"v": [
+"Never",
+"When Primary Terminates",
+"On Hit"
+]
+}
+],
+"Uses owners potential collision list": [
+{
+"t": "bool"
+}
+],
+"Animation Name": [
+{
+"t": "enum",
+"v": [
+"ANIMID_NONE",
+"ANIMID_SPAWN",
+"ANIMID_IDLE_NORMAL",
+"ANIMID_IDLE_AMUSING_01",
+"ANIMID_IDLE_AMUSING_02",
+"ANIMID_IDLE_STRAFE",
+"ANIMID_WALK",
+"ANIMID_RUN",
+"ANIMID_WALK_BACKWARDS",
+"ANIMID_RUN_BACKWARDS",
+"ANIMID_WALK_LEFT",
+"ANIMID_RUN_LEFT",
+"ANIMID_WALK_RIGHT",
+"ANIMID_RUN_RIGHT",
+"ANIMID_TEETER",
+"ANIMID_TURN_LEFT_045",
+"ANIMID_TURN_LEFT_090",
+"ANIMID_TURN_LEFT_135",
+"ANIMID_TURN_LEFT_180",
+"ANIMID_TURN_RIGHT_045",
+"ANIMID_TURN_RIGHT_090",
+"ANIMID_TURN_RIGHT_135",
+"ANIMID_TURN_RIGHT_180",
+"ANIMID_DEATH_BACK_SMALL",
+"ANIMID_DEATH_BACK_BIG",
+"ANIMID_DEATH_FRONT_SMALL",
+"ANIMID_DEATH_FRONT_BIG",
+"ANIMID_NORMAL_JUMP_UP",
+"ANIMID_NORMAL_JUMP_DOWN",
+"ANIMID_NORMAL_JUMP_FORWARD",
+"ANIMID_ROCKET_HOVER_INTO",
+"ANIMID_ROCKET_HOVER_LOOP",
+"ANIMID_ROCKET_HOVER_OUT",
+"ANIMID_ROCKET_FOWARD_LOOP",
+"ANIMID_ROCKET_FALL",
+"ANIMID_ROCKET_LAND",
+"ANIMID_FALL_START",
+"ANIMID_FALL_LONG",
+"ANIMID_FALL_ON_FRONT",
+"ANIMID_FALL_ON_BACK",
+"ANIMID_UP_FROM_FRONT",
+"ANIMID_UP_FROM_BACK",
+"ANIMID_GETHIT_FRONT_WEAK",
+"ANIMID_GETHIT_FRONT_MEDIUM",
+"ANIMID_GETHIT_FRONT_STRONG",
+"ANIMID_GETHIT_FRONT_OVER",
+"ANIMID_GETHIT_FRONT_AIR",
+"ANIMID_GETHIT_FRONT_MEGA",
+"ANIMID_GETHIT_BACK_WEAK",
+"ANIMID_GETHIT_BACK_MEDIUM",
+"ANIMID_GETHIT_BACK_STRONG",
+"ANIMID_GETHIT_BACK_OVER",
+"ANIMID_GETHIT_BACK_AIR",
+"ANIMID_GETHIT_BACK_MEGA",
+"ANIMID_GETHIT_STRAFE",
+"ANIMID_WEAPON_OUT",
+"ANIMID_CLIMB_UP_START",
+"ANIMID_CLIMB_UP",
+"ANIMID_CLIMB_UP_END",
+"ANIMID_CLIMB_DOWN_START",
+"ANIMID_CLIMB_DOWN",
+"ANIMID_CLIMB_DOWN_END",
+"ANIMID_WALL_CLIMB_UP_START",
+"ANIMID_WALL_CLIMB_UP",
+"ANIMID_WALL_CLIMB_UP_END",
+"ANIMID_WALL_CLIMB_DOWN_START",
+"ANIMID_WALL_CLIMB_DOWN",
+"ANIMID_WALL_CLIMB_DOWN_END",
+"ANIMID_WALL_CLIMB_LEFT",
+"ANIMID_WALL_CLIMB_RIGHT",
+"ANIMID_PUSH_START",
+"ANIMID_PUSH",
+"ANIMID_PUSH_END",
+"ANIMID_PULL_START",
+"ANIMID_PULL",
+"ANIMID_PULL_END",
+"ANIMID_PUSH_BUTTON",
+"ANIMID_BREAK_OBJECT",
+"ANIMID_PUSH_DOOR_OPEN",
+"ANIMID_PUSH_DOOR_LOCKED",
+"ANIMID_LEVER_ON",
+"ANIMID_LEVER_OFF",
+"ANIMID_OPEN_CHEST",
+"ANIMID_CLOSE_CHEST",
+"ANIMID_WIND_UP",
+"ANIMID_TALK_NORMAL",
+"ANIMID_TALK_HAPPY",
+"ANIMID_TALK_SAD",
+"ANIMID_TALK_ANGRY",
+"ANIMID_SAD",
+"ANIMID_HAPPY",
+"ANIMID_LAUGH",
+"ANIMID_NOD",
+"ANIMID_SHAKE_HEAD",
+"ANIMID_SHRUG",
+"ANIMID_FOLD_ARMS",
+"ANIMID_POINT",
+"ANIMID_STOP_SIGNAL",
+"ANIMID_SHAKE_FIST",
+"ANIMID_ANIMID_BECKON",
+"ANIMID_LOOK_AROUND",
+"ANIMID_GIVE",
+"ANIMID_RECEIVE",
+"ANIMID_BLIND_START",
+"ANIMID_BLIND_IDLE",
+"ANIMID_WEAPON_BACK",
+"ANIMID_BLOCK_START",
+"ANIMID_BLOCK_IDLE",
+"ANIMID_BLOCK_END",
+"ANIMID_ROLL_LEFT",
+"ANIMID_ROLL_RIGHT",
+"ANIMID_ROLL_BACK",
+"ANIMID_ROLL_FORWARD",
+"ANIMID_BATTLE_CRY",
+"ANIMID_ATTACK_WEAK",
+"ANIMID_ATTACK_WEAK_2",
+"ANIMID_ATTACK_STRONG",
+"ANIMID_ATTACK_STRONG_2",
+"ANIMID_ATTACK_FAILED_WEAK",
+"ANIMID_ATTACK_FAILED_STRONG",
+"ANIMID_ATTACK_COMBO1",
+"ANIMID_ATTACK_COMBO2",
+"ANIMID_ATTACK_COMBO3",
+"ANIMID_ATTACK_COMBO4",
+"ANIMID_ATTACK_COMBO5",
+"ANIMID_ATTACK_COMBO6",
+"ANIMID_ATTACK_COMBO7",
+"ANIMID_ATTACK_COMBO8",
+"ANIMID_ATTACK_JUGGLE1",
+"ANIMID_ATTACK_JUGGLE2",
+"ANIMID_ATTACK_CHARGE",
+"ANIMID_ATTACK_SWEEP",
+"ANIMID_ATTACK_STRAFE_SWEEP",
+"ANIMID_MISSILE_COMBO1",
+"ANIMID_MISSILE_COMBO2",
+"ANIMID_MISSILE_COMBO3",
+"ANIMID_MISSILE_COMBO4",
+"ANIMID_MISSILE_COMBO5",
+"ANIMID_MISSILE_COMBO6",
+"ANIMID_MISSILE_COMBO7",
+"ANIMID_MISSILE_STRAFE_COMBO1",
+"ANIMID_MISSILE_STRAFE_COMBO2",
+"ANIMID_MISSILE_STRAFE_COMBO3",
+"ANIMID_SKILL_01",
+"ANIMID_SKILL_02",
+"ANIMID_SKILL_03",
+"ANIMID_SKILL_04",
+"ANIMID_SKILL_05",
+"ANIMID_SKILL_06",
+"ANIMID_SKILL_07",
+"ANIMID_SKILL_08",
+"ANIMID_MISSILE_AIM_CIRCLE",
+"ANIMID_MISSILE_AIM_STRAIGHT",
+"ANIMID_MISSILE_AIM_STRAFE",
+"ANIMID_ITEM_USE",
+"ANIMID_OPEN_DOOR",
+"ANIMID_SOUL_LEAVING",
+"ANIMID_SOUL_FLOATING",
+"ANIMID_SOUL_RETURN",
+"ANIMID_RECEIVE_SOULS",
+"ANIMID_SUMMONER_CHARGE",
+"ANIMID_SUMMONER_WAIT",
+"ANIMID_SUMMONER_RECEIVE",
+"ANIMID_SUMMONER_MORPH_INTO",
+"ANIMID_SUMMONER_MORPH_OUT",
+"ANIMID_ITEM_DROP_SPAWN",
+"ANIMID_ITEM_DROP_IDLE",
+"ANIMID_ITEM_DROP_PICKUP",
+"ANIMID_VULNERABLE",
+"ANIMID_VICTORYDANCE1",
+"ANIMID_MOVE",
+"ANIMID_BODYNORMAL",
+"ANIMID_BODYHAPPY",
+"ANIMID_BODYSHYSAD",
+"ANIMID_BODYREADYFORACTION",
+"ANIMID_BODYINTHOUGHT",
+"ANIMID_BODYPROUD",
+"ANIMID_HIDER_HIDING",
+"ANIMID_HIDER_REVEALING",
+"ANIMID_HIDER_HIDDEN",
+"ANIMID_HIDER_IDLE1",
+"ANIMID_HIDER_IDLE2",
+"ANIMID_HIDER_IDLE3",
+"ANIMID_STUN_START",
+"ANIMID_STUN_LOOP",
+"ANIMID_STUN_END",
+"ANIMID_DODGE_LEFT",
+"ANIMID_DODGE_RIGHT",
+"ANIMID_DODGE_BACK",
+"ANIMID_TELEPORT_OUT",
+"ANIMID_TELEPORT_IN",
+"ANIMID_DESPAWN",
+"PSUEDOSTATE_TSA",
+"ANIMID_WEAPON_SWAP_STRAFE",
+"ANIMID_STRAFE_RELOAD_START",
+"ANIMID_STRAFE_RELOAD_END"
+]
+}
+],
+"Strafe Animation Name": [
+{
+"t": "enum",
+"v": [
+"ANIMID_NONE",
+"ANIMID_SPAWN",
+"ANIMID_IDLE_NORMAL",
+"ANIMID_IDLE_AMUSING_01",
+"ANIMID_IDLE_AMUSING_02",
+"ANIMID_IDLE_STRAFE",
+"ANIMID_WALK",
+"ANIMID_RUN",
+"ANIMID_WALK_BACKWARDS",
+"ANIMID_RUN_BACKWARDS",
+"ANIMID_WALK_LEFT",
+"ANIMID_RUN_LEFT",
+"ANIMID_WALK_RIGHT",
+"ANIMID_RUN_RIGHT",
+"ANIMID_TEETER",
+"ANIMID_TURN_LEFT_045",
+"ANIMID_TURN_LEFT_090",
+"ANIMID_TURN_LEFT_135",
+"ANIMID_TURN_LEFT_180",
+"ANIMID_TURN_RIGHT_045",
+"ANIMID_TURN_RIGHT_090",
+"ANIMID_TURN_RIGHT_135",
+"ANIMID_TURN_RIGHT_180",
+"ANIMID_DEATH_BACK_SMALL",
+"ANIMID_DEATH_BACK_BIG",
+"ANIMID_DEATH_FRONT_SMALL",
+"ANIMID_DEATH_FRONT_BIG",
+"ANIMID_NORMAL_JUMP_UP",
+"ANIMID_NORMAL_JUMP_DOWN",
+"ANIMID_NORMAL_JUMP_FORWARD",
+"ANIMID_ROCKET_HOVER_INTO",
+"ANIMID_ROCKET_HOVER_LOOP",
+"ANIMID_ROCKET_HOVER_OUT",
+"ANIMID_ROCKET_FOWARD_LOOP",
+"ANIMID_ROCKET_FALL",
+"ANIMID_ROCKET_LAND",
+"ANIMID_FALL_START",
+"ANIMID_FALL_LONG",
+"ANIMID_FALL_ON_FRONT",
+"ANIMID_FALL_ON_BACK",
+"ANIMID_UP_FROM_FRONT",
+"ANIMID_UP_FROM_BACK",
+"ANIMID_GETHIT_FRONT_WEAK",
+"ANIMID_GETHIT_FRONT_MEDIUM",
+"ANIMID_GETHIT_FRONT_STRONG",
+"ANIMID_GETHIT_FRONT_OVER",
+"ANIMID_GETHIT_FRONT_AIR",
+"ANIMID_GETHIT_FRONT_MEGA",
+"ANIMID_GETHIT_BACK_WEAK",
+"ANIMID_GETHIT_BACK_MEDIUM",
+"ANIMID_GETHIT_BACK_STRONG",
+"ANIMID_GETHIT_BACK_OVER",
+"ANIMID_GETHIT_BACK_AIR",
+"ANIMID_GETHIT_BACK_MEGA",
+"ANIMID_GETHIT_STRAFE",
+"ANIMID_WEAPON_OUT",
+"ANIMID_CLIMB_UP_START",
+"ANIMID_CLIMB_UP",
+"ANIMID_CLIMB_UP_END",
+"ANIMID_CLIMB_DOWN_START",
+"ANIMID_CLIMB_DOWN",
+"ANIMID_CLIMB_DOWN_END",
+"ANIMID_WALL_CLIMB_UP_START",
+"ANIMID_WALL_CLIMB_UP",
+"ANIMID_WALL_CLIMB_UP_END",
+"ANIMID_WALL_CLIMB_DOWN_START",
+"ANIMID_WALL_CLIMB_DOWN",
+"ANIMID_WALL_CLIMB_DOWN_END",
+"ANIMID_WALL_CLIMB_LEFT",
+"ANIMID_WALL_CLIMB_RIGHT",
+"ANIMID_PUSH_START",
+"ANIMID_PUSH",
+"ANIMID_PUSH_END",
+"ANIMID_PULL_START",
+"ANIMID_PULL",
+"ANIMID_PULL_END",
+"ANIMID_PUSH_BUTTON",
+"ANIMID_BREAK_OBJECT",
+"ANIMID_PUSH_DOOR_OPEN",
+"ANIMID_PUSH_DOOR_LOCKED",
+"ANIMID_LEVER_ON",
+"ANIMID_LEVER_OFF",
+"ANIMID_OPEN_CHEST",
+"ANIMID_CLOSE_CHEST",
+"ANIMID_WIND_UP",
+"ANIMID_TALK_NORMAL",
+"ANIMID_TALK_HAPPY",
+"ANIMID_TALK_SAD",
+"ANIMID_TALK_ANGRY",
+"ANIMID_SAD",
+"ANIMID_HAPPY",
+"ANIMID_LAUGH",
+"ANIMID_NOD",
+"ANIMID_SHAKE_HEAD",
+"ANIMID_SHRUG",
+"ANIMID_FOLD_ARMS",
+"ANIMID_POINT",
+"ANIMID_STOP_SIGNAL",
+"ANIMID_SHAKE_FIST",
+"ANIMID_ANIMID_BECKON",
+"ANIMID_LOOK_AROUND",
+"ANIMID_GIVE",
+"ANIMID_RECEIVE",
+"ANIMID_BLIND_START",
+"ANIMID_BLIND_IDLE",
+"ANIMID_WEAPON_BACK",
+"ANIMID_BLOCK_START",
+"ANIMID_BLOCK_IDLE",
+"ANIMID_BLOCK_END",
+"ANIMID_ROLL_LEFT",
+"ANIMID_ROLL_RIGHT",
+"ANIMID_ROLL_BACK",
+"ANIMID_ROLL_FORWARD",
+"ANIMID_BATTLE_CRY",
+"ANIMID_ATTACK_WEAK",
+"ANIMID_ATTACK_WEAK_2",
+"ANIMID_ATTACK_STRONG",
+"ANIMID_ATTACK_STRONG_2",
+"ANIMID_ATTACK_FAILED_WEAK",
+"ANIMID_ATTACK_FAILED_STRONG",
+"ANIMID_ATTACK_COMBO1",
+"ANIMID_ATTACK_COMBO2",
+"ANIMID_ATTACK_COMBO3",
+"ANIMID_ATTACK_COMBO4",
+"ANIMID_ATTACK_COMBO5",
+"ANIMID_ATTACK_COMBO6",
+"ANIMID_ATTACK_COMBO7",
+"ANIMID_ATTACK_COMBO8",
+"ANIMID_ATTACK_JUGGLE1",
+"ANIMID_ATTACK_JUGGLE2",
+"ANIMID_ATTACK_CHARGE",
+"ANIMID_ATTACK_SWEEP",
+"ANIMID_ATTACK_STRAFE_SWEEP",
+"ANIMID_MISSILE_COMBO1",
+"ANIMID_MISSILE_COMBO2",
+"ANIMID_MISSILE_COMBO3",
+"ANIMID_MISSILE_COMBO4",
+"ANIMID_MISSILE_COMBO5",
+"ANIMID_MISSILE_COMBO6",
+"ANIMID_MISSILE_COMBO7",
+"ANIMID_MISSILE_STRAFE_COMBO1",
+"ANIMID_MISSILE_STRAFE_COMBO2",
+"ANIMID_MISSILE_STRAFE_COMBO3",
+"ANIMID_SKILL_01",
+"ANIMID_SKILL_02",
+"ANIMID_SKILL_03",
+"ANIMID_SKILL_04",
+"ANIMID_SKILL_05",
+"ANIMID_SKILL_06",
+"ANIMID_SKILL_07",
+"ANIMID_SKILL_08",
+"ANIMID_MISSILE_AIM_CIRCLE",
+"ANIMID_MISSILE_AIM_STRAIGHT",
+"ANIMID_MISSILE_AIM_STRAFE",
+"ANIMID_ITEM_USE",
+"ANIMID_OPEN_DOOR",
+"ANIMID_SOUL_LEAVING",
+"ANIMID_SOUL_FLOATING",
+"ANIMID_SOUL_RETURN",
+"ANIMID_RECEIVE_SOULS",
+"ANIMID_SUMMONER_CHARGE",
+"ANIMID_SUMMONER_WAIT",
+"ANIMID_SUMMONER_RECEIVE",
+"ANIMID_SUMMONER_MORPH_INTO",
+"ANIMID_SUMMONER_MORPH_OUT",
+"ANIMID_ITEM_DROP_SPAWN",
+"ANIMID_ITEM_DROP_IDLE",
+"ANIMID_ITEM_DROP_PICKUP",
+"ANIMID_VULNERABLE",
+"ANIMID_VICTORYDANCE1",
+"ANIMID_MOVE",
+"ANIMID_BODYNORMAL",
+"ANIMID_BODYHAPPY",
+"ANIMID_BODYSHYSAD",
+"ANIMID_BODYREADYFORACTION",
+"ANIMID_BODYINTHOUGHT",
+"ANIMID_BODYPROUD",
+"ANIMID_HIDER_HIDING",
+"ANIMID_HIDER_REVEALING",
+"ANIMID_HIDER_HIDDEN",
+"ANIMID_HIDER_IDLE1",
+"ANIMID_HIDER_IDLE2",
+"ANIMID_HIDER_IDLE3",
+"ANIMID_STUN_START",
+"ANIMID_STUN_LOOP",
+"ANIMID_STUN_END",
+"ANIMID_DODGE_LEFT",
+"ANIMID_DODGE_RIGHT",
+"ANIMID_DODGE_BACK",
+"ANIMID_TELEPORT_OUT",
+"ANIMID_TELEPORT_IN",
+"ANIMID_DESPAWN",
+"PSUEDOSTATE_TSA",
+"ANIMID_WEAPON_SWAP_STRAFE",
+"ANIMID_STRAFE_RELOAD_START",
+"ANIMID_STRAFE_RELOAD_END"
+]
+}
+],
+"Combo Level": [
+{
+"t": "i32"
+}
+],
+"Speed Constraint": [
+{
+"t": "f32"
+}
+],
+"Movetime Constraint": [
+{
+"t": "f32"
+}
+],
+"Can be interrupted by action": [
+{
+"t": "bool"
+}
+],
+"Can be button mashed": [
+{
+"t": "bool"
+}
+],
+"Duration": [
+{
+"t": "f32",
+"r": [
+0.0,
+20.0
+]
+}
+],
+"Motor0 Min value": [
+{
+"t": "f32",
+"r": [
+0.0,
+1.0
+]
+}
+],
+"Motor0 Max value": [
+{
+"t": "f32",
+"r": [
+0.0,
+1.0
+]
+}
+],
+"Motor1 Min value": [
+{
+"t": "f32",
+"r": [
+0.0,
+1.0
+]
+}
+],
+"Motor1 Max value": [
+{
+"t": "f32",
+"r": [
+0.0,
+1.0
+]
+}
+],
+"AI Num States": [
+{
+"t": "u32"
+}
+],
+"State Name": [
+{
+"t": "enum",
+"v": [
+"Invalid State",
+"Assassin",
+"Bodyguard",
+"Champion",
+"Focused Attack",
+"Hunter",
+"Iron Fortress",
+"Juggernaut",
+"Retreat",
+"Support",
+"Sworn Brother",
+"Warrior",
+"Formation",
+"BossAttack",
+"BossAttackMissile",
+"BossScript",
+"BossKrenLaser",
+"IdleFormation",
+"IdlePatrol",
+"IdleWait",
+"IdleWaitOnSpot",
+"IdleWander",
+"AwareActiveBlock",
+"AwareBackOff",
+"AwareBargeThrough",
+"AwareCloseIn",
+"AwareForceIn",
+"AwareIdle",
+"AwareRouted",
+"AwareWatchCombat",
+"CombatActiveBlock",
+"CombatBackOff",
+"CombatCancelTarget",
+"CombatCloseIn",
+"CombatDoubleAttack",
+"CombatFlee",
+"CombatIdle",
+"CombatMeleeAttack",
+"CombatMissileAttack",
+"CombatOnGuard",
+"CombatRouted",
+"CombatSuicide",
+"CombatTeleportIn",
+"UseItemLowHealth",
+"UseScript",
+"NPCSheepFlee",
+"TillyRetreat"
+]
+}
+],
+"Counter chance": [
+{
+"t": "f32",
+"r": [
+0.0,
+1.0
+]
+}
+],
+"Counter weight: block": [
+{
+"t": "f32",
+"r": [
+0.0,
+null
+]
+}
+],
+"Counter weight: dodge": [
+{
+"t": "f32",
+"r": [
+0.0,
+null
+]
+}
+],
+"Counter weight: first strike": [
+{
+"t": "f32",
+"r": [
+0.0,
+null
+]
+}
+],
+"Repost chance": [
+{
+"t": "f32",
+"r": [
+0.0,
+1.0
+]
+}
+],
+"Num Objects": [
+{
+"t": "u32"
+}
+],
+"Has Audio": [
+{
+"t": "bool"
+}
+],
+"Fixed Lookat": [
+{
+"t": "bool"
+}
+],
+"Speech Event Type": [
+{
+"t": "enum",
+"v": [
+"On Death",
+"On Low Health",
+"On Poison",
+"On Slow",
+"On Freeze",
+"On Concussed",
+"On Haste",
+"On Boost",
+"On Regen",
+"On Protect",
+"On Last Kill"
+]
+}
+],
+"Speech string ID": [
+{
+"t": "u32"
+}
+],
+"Chat Target": [
+{
+"t": "enum",
+"v": [
+"None",
+"Player",
+"Tal",
+"Ailish",
+"Buki",
+"Elco",
+"Kazel",
+"Alexine",
+"Nico",
+"Cafu",
+"MergedTal",
+"MergedAilish",
+"MergedBuki",
+"MergedElco",
+"PCTalos",
+"PCMaoMao"
+]
+}
+],
+"Speech String ID": [
+{
+"t": "u32"
+}
+],
+"Response String ID": [
+{
+"t": "u32"
+}
+],
+"Speech Chance": [
+{
+"t": "f32"
+}
+],
+"Speech Repeatable": [
+{
+"t": "bool"
+}
+],
+"Initial State": [
+{
+"t": "enum",
+"v": [
+"Off",
+"On",
+"WaitingForReadyState",
+"WaitingToToggle",
+"Toggling",
+"ToggleAnimDone",
+"PlayerAnimDone",
+"FullyToggled"
+]
+}
+],
+"One use only": [
+{
+"t": "bool"
+}
+],
+"Fuel": [
+{
+"t": "f32"
+}
+],
+"Attack range": [
+{
+"t": "f32",
+"r": [
+0.0,
+null
+]
+},
+{
+"t": "f32",
+"r": [
+-1.0,
+null
+]
+},
+{
+"t": "f32"
+}
+],
+"Attack number": [
+{
+"t": "u32"
+}
+],
+"Constraint range": [
+{
+"t": "f32",
+"r": [
+0.0,
+null
+]
+}
+],
+"Attack limit angle": [
+{
+"t": "f32",
+"r": [
+0.0,
+null
+]
+}
+],
+"Charge combo": [
+{
+"t": "u32"
+}
+],
+"Fire combo": [
+{
+"t": "u32"
+}
+],
+"Target mode": [
+{
+"t": "enum",
+"v": [
+"Nearest",
+"Furthest",
+"Weakest",
+"Strongest",
+"Lowest Threat",
+"Highest Threat",
+"Lowest Level",
+"Highest Level",
+"Random",
+"Constraint Nearest",
+"Constraint Furthest",
+"Lead PC",
+"Leader's Target"
+]
+}
+],
+"Max attackers on target": [
+{
+"t": "i32"
+}
+],
+"Max ranged attackers on target": [
+{
+"t": "i32"
+}
+],
+"Ignore lead PC?": [
+{
+"t": "bool"
+}
+],
+"Same sector targets?": [
+{
+"t": "bool"
+}
+],
+"Patrol distance": [
+{
+"t": "f32"
+}
+],
+"Patrol speed": [
+{
+"t": "f32",
+"r": [
+0.0,
+1.0
+]
+}
+],
+"Wander range": [
+{
+"t": "f32",
+"r": [
+0.0,
+null
+]
+}
+],
+"Wander speed": [
+{
+"t": "f32",
+"r": [
+0.0,
+1.0
+]
+}
+],
+"Evict mode": [
+{
+"t": "enum",
+"v": [
+"Nearest",
+"Furthest",
+"Weakest",
+"Strongest",
+"Lowest Threat",
+"Highest Threat",
+"Lowest Level",
+"Highest Level",
+"Random",
+"Constraint Nearest",
+"Constraint Furthest",
+"Lead PC",
+"Leader's Target"
+]
+}
+],
+"Min block offset": [
+{
+"t": "f32",
+"r": [
+-1.0,
+null
+]
+}
+],
+"Max block offset": [
+{
+"t": "f32",
+"r": [
+-1.0,
+null
+]
+}
+],
+"Min offset": [
+{
+"t": "f32",
+"r": [
+0.0,
+null
+]
+},
+{
+"t": "f32",
+"r": [
+-1.0,
+null
+]
+}
+],
+"Max offset": [
+{
+"t": "f32",
+"r": [
+0.0,
+null
+]
+},
+{
+"t": "f32",
+"r": [
+-1.0,
+null
+]
+}
+],
+"Offset": [
+{
+"t": "f32",
+"r": [
+0.0,
+null
+]
+}
+],
+"Block offset": [
+{
+"t": "f32",
+"r": [
+-1.0,
+null
+]
+}
+],
+"Attack combo": [
+{
+"t": "i32",
+"r": [
+0,
+2147483647
+]
+},
+{
+"t": "u32"
+}
+],
+"Attack combo 1": [
+{
+"t": "u32",
+"r": [
+0,
+7
+]
+}
+],
+"Combo 1 is melee attack?": [
+{
+"t": "bool"
+}
+],
+"Attack combo 2": [
+{
+"t": "u32",
+"r": [
+0,
+7
+]
+}
+],
+"Combo 2 is melee attack?": [
+{
+"t": "bool"
+}
+],
+"Ally limit": [
+{
+"t": "u32"
+}
+],
+"Health level": [
+{
+"t": "f32",
+"r": [
+0.0,
+1.0
+]
+}
+],
+"Flee offset": [
+{
+"t": "f32",
+"r": [
+0.0,
+null
+]
+}
+],
+"Fix facing": [
+{
+"t": "bool"
+}
+],
+"Guard offset": [
+{
+"t": "f32",
+"r": [
+-1.0,
+null
+]
+}
+],
+"Health Level": [
+{
+"t": "f32",
+"r": [
+0.0,
+1.0
+]
+}
+],
+"Attack Range": [
+{
+"t": "f32",
+"r": [
+-1.0,
+null
+]
+}
+],
+"Attack Number": [
+{
+"t": "u32"
+}
+],
+"Target offset": [
+{
+"t": "f32",
+"r": [
+-1.0,
+null
+]
+}
+],
+"ItemID": [
+{
+"t": "u32",
+"r": [
+0,
+999
+]
+}
+],
+"NumUses": [
+{
+"t": "i32",
+"r": [
+-1,
+2147483647
+]
+}
+],
+"HealthLevel": [
+{
+"t": "f32",
+"r": [
+0.0,
+1.0
+]
+}
+],
+"Threat range": [
+{
+"t": "f32"
+}
+],
+"Min fire offset": [
+{
+"t": "f32",
+"r": [
+0.0,
+null
+]
+}
+],
+"Max fire offset": [
+{
+"t": "f32",
+"r": [
+0.0,
+null
+]
+}
+],
+"Min attack cooldown": [
+{
+"t": "f32",
+"r": [
+0.0,
+null
+]
+}
+],
+"Max attack cooldown": [
+{
+"t": "f32",
+"r": [
+0.0,
+null
+]
+}
+],
+"Guard radius": [
+{
+"t": "f32",
+"r": [
+0.0,
+null
+]
+}
+],
+"Block tolerance": [
+{
+"t": "f32",
+"r": [
+0.0,
+180.0
+]
+}
+],
+"Max retreat offset": [
+{
+"t": "f32",
+"r": [
+0.0,
+null
+]
+}
+],
+"Min clearance": [
+{
+"t": "f32",
+"r": [
+0.0,
+null
+]
+}
+],
+"Max clearance": [
+{
+"t": "f32",
+"r": [
+0.0,
+null
+]
+}
+],
+"Max leader distance": [
+{
+"t": "f32",
+"r": [
+0.0,
+null
+]
+}
+],
+"Flee Offset": [
+{
+"t": "f32",
+"r": [
+-1.0,
+null
+]
+}
+],
+"Safe Offset": [
+{
+"t": "f32",
+"r": [
+-1.0,
+null
+]
+}
+],
+"Weight": [
+{
+"t": "f32",
+"r": [
+0.0,
+null
+]
+}
+],
+"Fallthrough chance": [
+{
+"t": "f32",
+"r": [
+0.0,
+1.0
+]
+}
+],
+"Timeout": [
+{
+"t": "f32",
+"r": [
+0.0,
+null
+]
+}
+],
+"Cooldown": [
+{
+"t": "f32",
+"r": [
+0.0,
+null
+]
+}
+],
+"FactoryXManager": [
+{
+"t": "f32"
+}
+],
+"Factory:": [
+{
+"t": "f32"
+}
+],
+"UniqueNameTag:": [
+{
+"t": "f32"
+}
+],
+"Name:": [
+{
+"t": "f32"
+}
+],
+"Output connections": [
+{
+"t": "f32"
+}
+],
+"TextureFrame": [
+{
+"t": "f32"
+}
+],
+"FullEmitPerFrame": [
+{
+"t": "f32"
+}
+],
+"none": [
+{
+"t": "bool"
+}
+],
+"Cures none": [
+{
+"t": "bool"
+}
+],
+"poison": [
+{
+"t": "bool"
+}
+],
+"Cures poison": [
+{
+"t": "bool"
+}
+],
+"slow": [
+{
+"t": "bool"
+}
+],
+"Cures slow": [
+{
+"t": "bool"
+}
+],
+"freeze": [
+{
+"t": "bool"
+}
+],
+"Cures freeze": [
+{
+"t": "bool"
+}
+],
+"concussed": [
+{
+"t": "bool"
+}
+],
+"Cures concussed": [
+{
+"t": "bool"
+}
+],
+"haste": [
+{
+"t": "bool"
+}
+],
+"Cures haste": [
+{
+"t": "bool"
+}
+],
+"boost": [
+{
+"t": "bool"
+}
+],
+"Cures boost": [
+{
+"t": "bool"
+}
+],
+"regen": [
+{
+"t": "bool"
+}
+],
+"Cures regen": [
+{
+"t": "bool"
+}
+],
+"protect": [
+{
+"t": "bool"
+}
+],
+"Cures protect": [
+{
+"t": "bool"
+}
+],
+"stun": [
+{
+"t": "bool"
+}
+],
+"Cures stun": [
+{
+"t": "bool"
+}
+],
+"clear negative": [
+{
+"t": "bool"
+}
+],
+"Cures clear negative": [
+{
+"t": "bool"
+}
+],
+"clear positive": [
+{
+"t": "bool"
+}
+],
+"Cures clear positive": [
+{
+"t": "bool"
+}
+],
+"clear all": [
+{
+"t": "bool"
+}
+],
+"Cures clear all": [
+{
+"t": "bool"
+}
+],
+"weaken": [
+{
+"t": "bool"
+}
+],
+"Cures weaken": [
+{
+"t": "bool"
+}
+],
+"curse": [
+{
+"t": "bool"
+}
+],
+"Cures curse": [
+{
+"t": "bool"
+}
+]
+}

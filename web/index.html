@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hexam Editor</title>
+<link rel="icon" type="image/png" href="h.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav id="rail" aria-label="Main">
+  <div class="mark"><img class="day" src="h.png" alt=""><img class="night" src="icon.png" alt=""><span>Hexam Editor</span></div>
+  <button data-page="data">Game data</button>
+  <button data-page="mods">Mods <b id="modCount"></b></button>
+  <button data-page="scripts">Scripts</button>
+  <button data-page="shaders">Shaders</button>
+  <button data-page="saves">Saved games</button>
+  <button data-page="play">Launcher</button>
+  <div class="foot"><button id="themeBtn" class="quiet" aria-pressed="false">Dark mode</button><button id="folderBtn" class="quiet">Game folder</button></div>
+</nav>
+<div id="side">
+  <header id="bar">
+    <label for="editing">Editing</label>
+    <select id="editing"></select>
+    <button id="newMod" class="plain">New mod</button>
+    <span id="barNote" role="status"></span>
+    <button id="apply" class="main">Apply to game</button>
+    <button id="start" class="plain">Start Sudeki</button>
+  </header>
+  <div id="base" role="status" hidden></div>
+  <main id="page" tabindex="-1"></main>
+</div>
+<div id="toasts" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>
