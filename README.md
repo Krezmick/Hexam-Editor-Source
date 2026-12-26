@@ -24,7 +24,7 @@ later. There are no other dependencies. `go test .` runs the tests. Set
 ## Good to know
 
 - Texts can only use characters that the game's fonts contain.
-- Models, animations, scripts and the written dialogue cannot be edited here. A
+- Models, animations, and world levels cannot be edited here. A
   changed file of any kind can still be carried in a pack.
 
 ## What is changed in the game folder
