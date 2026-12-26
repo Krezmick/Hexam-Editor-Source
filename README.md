@@ -38,7 +38,7 @@ later. There are no other dependencies. `go test .` runs the tests. Set
 | `movies\` | With *Skip intro videos*, the logo movies move to the backup folder and tiny files take their place. The opening movie and the one of a new game are skipped by a change to `Sudeki.exe`. |
 | `Sudeki.exe` | Only if you skip the opening movie or choose something under Launcher, Sudeki.exe update. |
 | `data\SOLWORLDM.gex` | The scripts, only while a mod in use changes a script function. Undoing puts the original back. |
-| `d3d9.dll` | The runtime layer, only while a mod in use has textures or shaders, or a HUD choice or the crash log is on. See Shaders. |
+| `d3d9.dll` | The runtime layer, only while a mod in use has textures, shaders, a HUD choice or the crash log is on. See Shaders. |
 | `SudekiMods\` | Your mods, the backups, and the settings of this program. |
 | `SudekiMods\removed\` | Mods you remove, and the earlier form of a mod that was tidied up, until you close the editor. Then the folder is deleted. |
 | `%APPDATA%\HexamEditor\config.json` | The game folder, the dark mode and your author name. |
