@@ -93,7 +93,7 @@ static Known *sky;
 static u32 skyN;
 
 /* One slot for each texture address. A new texture at the address clears it. */
-typedef struct { void *tex; IDirect3DTexture9 *repl; DWORD next; u32 tries, sky; } Slot;
+typedef struct { void *tex; IDirect3DTexture9 *repl; DWORD next; u32 tries, sky, key[3]; } Slot;
 #define SLOTS 65536
 static Slot slots[SLOTS];
 static u32 used;
@@ -112,9 +112,20 @@ static Slot *slotOf(void *t, int make)
 	return &slots[i];
 }
 
+static struct { void *t; u32 what; } leafMate[32]; /* pictures that come with those of leaves, see mateOf */
+static u32 leafMateN;
+static struct { void *t; u32 n, last, shown, told; } hole[96]; /* pictures with holes that a lamp sees, see mateOf */
+static u32 holeN;
 static void forget(void *t)
 {
 	Slot *s;
+	u32 i;
+	for (i = 0; i < leafMateN; i++) /* another one at the same place */
+		if (leafMate[i].t == t)
+			leafMate[i].t = NULL;
+	for (i = 0; i < holeN; i++)
+		if (hole[i].t == t)
+			hole[i].t = NULL;
 	EnterCriticalSection(&cs);
 	if ((s = slotOf(t, 0)) != NULL) {
 		s->repl = NULL;
@@ -232,6 +243,8 @@ static IDirect3DBaseTexture9 *swap(IDirect3DDevice9 *dev, IDirect3DBaseTexture9 
 	}
 	k[2] = d.Width | d.Height << 16;
 	k[3] = d.Format;
+	for (i = 0; i < 3; i++)
+		s->key[i] = k[i];
 	if (seenFile != INVALID_HANDLE_VALUE)
 		WriteFile(seenFile, k, 16, &n, NULL);
 	for (i = 0; i < skyN; i++)
@@ -382,7 +395,7 @@ static void camera(void)
 }
 
 /* ------------------------------------------------------------- effects */
-#define MAXFX 16
+#define MAXFX 24
 typedef HRESULT(WINAPI *Compile)(LPCSTR, UINT, const void *, void *, LPCSTR, LPCSTR, DWORD, ID3DBlob **, ID3DBlob **, void **);
 typedef struct { IDirect3DPixelShader9 *first, *main; int depth, light, shine, wide; } Fx;
 static Fx fx[MAXFX];
@@ -452,10 +465,14 @@ static int trailTried;
 #define SWARMS 8
 static u32 windVsN, leafAt[4];        /* 0, or LEAF, or LOW for what grows on the ground and on walls, which moves less */
 static u32 leafStream;
-static float windAt[5];               /* strength, speed, flutter, gusts, direction */
+static IDirect3DBaseTexture9 *leafUnder;      /* what the game has at the first stage */
+static u32 lampW, lampH;              /* size of the picture that a lamp sees */
+static float windAt[6];               /* strength, speed, flutter, gusts, direction, what is left of it inside */
 static struct { IDirect3DVertexShader9 *old, *with; } windVs[512];
 #define SWARM_MOST 64
-enum { S_COUNT, S_SIZE, S_SPEED, S_RADIUS, S_LOW, S_HIGH, S_WORLD, S_INDOORS, S_FLAP, S_FRONT, S_BACK, S_SWING, S_RAISE, S_FLUTTER, S_NUMBERS };
+enum { S_COUNT, S_SIZE, S_SPEED, S_RADIUS, S_LOW, S_HIGH, S_WORLD, S_INDOORS, S_FLAP, S_FRONT, S_BACK, S_SWING, S_RAISE, S_FLUTTER,
+	S_BIRDS, S_SHY, S_AWAY, S_STAY, S_FLOCK, S_WALK, S_SORTS, S_NUMBERS };
+#define BIRD_MOST 24
 typedef struct { float at[3], way[3], to[3], next, beat, rest, seed, in; int home; } Fly;
 static struct { IDirect3DPixelShader9 *paint; IDirect3DTexture9 *wings; u32 kinds; int whole; float n[S_NUMBERS]; char title[64]; float shown; int told; } swarm[SWARMS];
 static Fly flies[SWARMS][SWARM_MOST];
@@ -713,7 +730,7 @@ static void loadEffects(IDirect3DDevice9 *dev)
 		if (!*file || !vs)
 			continue;
 		if (uses(use, 'v')) {
-			thousandths(numbers, windAt, 5);
+			thousandths(numbers, windAt, 6);
 			windN = 1;
 			for (n = 0, k = 0; k < skyN; k++)
 				n += (sky[k].id & 0xff) == LEAF || (sky[k].id & 0xff) == LOW;
@@ -823,9 +840,12 @@ static void loadEffects(IDirect3DDevice9 *dev)
 }
 
 static IDirect3DTexture9 *trail; /* the scene of the picture before, with what is left of those before it */
+static void noGround(void);
+static void noGroundLook(void);
 static void noTargets(void)
 {
 	u32 i;
+	noGround();
 	if (trail)
 		IDirect3DTexture9_Release(trail);
 	trail = NULL;
@@ -895,6 +915,7 @@ static void allGone(void)
 	if (swarmVs)
 		IDirect3DVertexShader9_Release(swarmVs);
 	swarmVs = NULL;
+	noGroundLook();
 	while (shineVsN) {
 		shineVsN--;
 		if (shineVs[shineVsN].with)
@@ -1746,9 +1767,10 @@ static void trailLook(IDirect3DDevice9 *d)
    are drawn once for each lamp, and all of it has to come out the same, so what
    is needed of the camera is taken once for a picture. */
 #define LEAF_C 250                    /* the game uses the numbers below 96 */
-static struct { u32 frame, seen; double t; LONGLONG at; float x, y, gust; } breeze;
+static struct { u32 frame, seen; double t; LONGLONG at; float x, y, gust, force; } breeze;
 static struct { u32 vb, what, whole; Drawn g; float m[16]; } leafWas[256]; /* leaves of this picture: they are drawn again for more light, without their texture */
 static u32 leafWasN, leafWasFrame;
+static int insideNow(void);
 
 static float sine(float v)
 {
@@ -1956,20 +1978,193 @@ static void swayAll(IDirect3DDevice9 *d, const float *way, float much, const flo
 	IDirect3DDevice9_SetVertexShaderConstantF(d, 3, m, 4);
 }
 
+/* The picture that a lamp sees is coarse: one of 1024 points for all that the
+   sun shines on in view. Leaves that move less than one of these points seem to
+   stand still in their shadow, though they move on the screen. This is how large
+   such a point is in the world, a few steps in front of the camera, or 0. */
+static float lampPoint(const float *way)
+{
+	float p[4], c[4], s, x, y, much = 0;
+	u32 i, k;
+	if (!lampW || !lampH || !eye.ok || eye.frame + 1 < frames)
+		return 0;
+	for (k = 0; k < 3; k++)
+		p[k] = eye.at[k] + 6 * eye.f[k];
+	p[3] = 1;
+	for (k = 0; k < 4; k++)
+		for (c[k] = 0, i = 0; i < 4; i++)
+			c[k] += p[i] * sightOf[4 * i + k];
+	if (!(c[3] > 1e-4f) || !(c[0] * c[0] < 9 * c[3] * c[3]) || !(c[1] * c[1] < 9 * c[3] * c[3]))
+		return 0;
+	for (i = 0; i < 2; i++) { /* along the wind, and across */
+		float e = i ? -way[1] : way[0], f = i ? way[0] : way[1];
+		s = e * sightOf[3] + f * sightOf[11];
+		x = (e * sightOf[0] + f * sightOf[8] - c[0] / c[3] * s) / c[3] * 0.5f * (float)lampW;
+		y = (e * sightOf[1] + f * sightOf[9] - c[1] / c[3] * s) / c[3] * 0.5f * (float)lampH;
+		much += 0.5f * root(x * x + y * y);
+	}
+	return much > 0.5f && much < 1e5f ? 1 / much : 0;
+}
+
+/* Not all that has a shadow of leaves is known by the picture it is drawn with.
+   For shadows the game uses other materials, and some things are there for the
+   shadow alone. What the game draws from is the same for both, so leaves that
+   were on the screen are known again by that. */
+static struct { u32 index, a, n, what, when; int b; } leafShape[2048];
+static u32 leafIndex;                 /* where the corners are listed */
+static void shapeSeen(const Drawn *g, u32 what)
+{
+	u32 i, k, old = 0, age = 0, h = (leafIndex * 31 + g->a * 17 + g->n) * 2654435761u >> 21;
+	if (!g->indexed || !leafIndex)
+		return;
+	for (i = 0; i < 8; i++) {
+		k = (h + i) & 2047;
+		if (leafShape[k].index == leafIndex && leafShape[k].a == g->a && leafShape[k].n == g->n && leafShape[k].b == g->b)
+			break;
+		if (!leafShape[k].index || frames - leafShape[k].when >= age) {
+			age = leafShape[k].index ? frames - leafShape[k].when : 0xffffffff;
+			old = k;
+		}
+	}
+	if (i == 8) {
+		k = old;
+		leafShape[k].index = leafIndex; leafShape[k].a = g->a; leafShape[k].n = g->n; leafShape[k].b = g->b;
+	}
+	leafShape[k].what = what;
+	leafShape[k].when = frames;
+}
+static u32 shapeOf(const Drawn *g)
+{
+	u32 i, k, h = (leafIndex * 31 + g->a * 17 + g->n) * 2654435761u >> 21;
+	if (!g->indexed || !leafIndex)
+		return 0;
+	for (i = 0; i < 8; i++) {
+		k = (h + i) & 2047;
+		if (leafShape[k].index == leafIndex && leafShape[k].a == g->a && leafShape[k].n == g->n && leafShape[k].b == g->b)
+			return frames - leafShape[k].when < 36000 ? leafShape[k].what : 0;
+	}
+	return 0;
+}
+
+/* the name of a picture of the game, from a list that the editor makes */
+static void nameOf(void *t, char *to, int most)
+{
+	static char *list;
+	static int looked;
+	char key[40], *p, *q;
+	Slot *s;
+	int i;
+	lstrcpynA(to, "?", most);
+	if (!looked) {
+		looked = 1;
+		list = readAll("pictures.txt", NULL);
+	}
+	EnterCriticalSection(&cs);
+	s = slotOf(t, 0);
+	wsprintfA(key, "%08x %08x %08x ", s ? s->key[0] : 0, s ? s->key[1] : 0, s ? s->key[2] : 0);
+	LeaveCriticalSection(&cs);
+	lstrcpynA(to, key, most);
+	for (p = list; p && *p; p = *q ? q + 1 : q) {
+		for (q = p; *q && *q != '\n'; q++)
+			;
+		for (i = 0; i < 27 && p[i] == key[i]; i++)
+			;
+		if (i < 27)
+			continue;
+		for (p += 27, i = 0; p + i < q && p[i] != '\r' && i < most - 1; i++)
+			to[i] = p[i];
+		to[i] = 0;
+		return;
+	}
+}
+
+/* What has holes and a shadow, but is not known as leaves, or was not on the
+   screen yet. If it is part of the place, and was never seen for some seconds
+   while its shadow was, it is there to be a shadow of leaves. */
+#define ALONE 0x100
+static u32 mateOf(IDirect3DDevice9 *d, const Drawn *g, u32 leaf)
+{
+	DWORD test = 0;
+	char name[64];
+	u32 i, k, what;
+	int fixed = 1;
+	if (!leafUnder || (!leaf && (FAILED(IDirect3DDevice9_GetRenderState(d, D3DRS_ALPHATESTENABLE, &test)) || !test)))
+		return leaf;
+	for (what = leaf, i = 0; !what && i < leafMateN; i++)
+		if (leafMate[i].t == leafUnder)
+			what = leafMate[i].what;
+	if (!what && (what = shapeOf(g)) != 0) {
+		static int told;
+		if (!told) {
+			told = 1;
+			say("wind: some leaves are drawn with another picture for their shadow");
+		}
+	}
+	if (!placeKnown()) {
+		static int told;
+		if (!told) {
+			told = 1;
+			say("wind: the place of something with a shadow is not known");
+		}
+		return what;
+	}
+	for (i = 0; i < 16; i++)
+		fixed &= placeOf[i] == (i % 5 ? 0.0f : 1.0f);
+	if (!fixed)
+		return what;
+	for (i = 0; i < holeN && hole[i].t != leafUnder; i++)
+		;
+	if (i == holeN) {
+		for (k = 0; k < holeN && hole[k].t; k++)
+			;
+		if (k == sizeof hole / sizeof hole[0])
+			return what;
+		i = k;
+		if (k == holeN)
+			holeN++;
+		hole[i].t = leafUnder;
+		hole[i].n = hole[i].shown = hole[i].told = 0;
+		hole[i].last = frames;
+	}
+	if (hole[i].last != frames) {
+		hole[i].last = frames;
+		hole[i].n++;
+	}
+	if (hole[i].told < 1 && hole[i].n > 60) {
+		static u32 lines;
+		hole[i].told = 1;
+		if (lines++ < 60) {
+			nameOf(leafUnder, name, sizeof name);
+			say("wind: shadow of %s: %s", name, leaf ? "leaves" : what ? "leaves, by their shape" : "not known as leaves");
+		}
+	}
+	if (hole[i].shown || hole[i].n < 300 || !withWind(d, setVs))
+		return what;
+	if (hole[i].told < 2) {
+		hole[i].told = 2;
+		nameOf(leafUnder, name, sizeof name);
+		say("wind: %s was never on the screen, only its shadow, so it moves as leaves do", name);
+	}
+	return (what ? what : LEAF) | ALONE;
+}
+
 /* Sets the other shader when leaves are to be drawn, or other numbers for that
    of the game. The caller puts back what the game had, see leafBack. */
 static int leafDrawn(IDirect3DDevice9 *d, const Drawn *g)
 {
 	static int told, wholeWind;
-	int again = 0, placed, other = !now.onBack; /* another picture: what a lamp sees, or a mirror */
+	int again = 0, placed, alone = 0, other = !now.onBack; /* another picture: what a lamp sees, or a mirror */
 	IDirect3DVertexShader9 *v;
 	const float *m = now.m, *n = windAt; /* strength, speed, flutter, gusts, direction */
-	float c[20], w[3], way[2], at[3], large[3], size, x, y, less;
+	float c[20], w[3], way[2], at[3], large[3], size, x, y, less, sway, flutter;
 	u32 i, k, leaf = leafAt[0] ? leafAt[0] : leafAt[1] ? leafAt[1] : leafAt[2] ? leafAt[2] : leafAt[3];
 	if (!windN || off || now.rhw || !setVs)
 		return 0;
 	if (other) {
 		static int toldN;
+		leaf = mateOf(d, g, leaf);
+		alone = (leaf & ALONE) != 0;
+		leaf &= 0xff;
 		if (!leaf || !(placed = placeKnown()))
 			return 0;
 		if (!toldN) {
@@ -1981,12 +2176,28 @@ static int leafDrawn(IDirect3DDevice9 *d, const Drawn *g)
 	}
 	if (now.flat || now.done)
 		return 0;
+	if (holeN && leafUnder)
+		for (i = 0; i < holeN; i++)
+			if (hole[i].t == leafUnder) {
+				hole[i].shown = 1;
+				break;
+			}
 	if (leafWasFrame != frames) {
 		leafWasFrame = frames;
 		leafWasN = 0;
 	}
 	if (!leaf && !leafWasN)
 		return 0;
+	if (leaf)
+		shapeSeen(g, leaf);
+	if (leaf && !leafAt[0] && leafUnder && leafMateN < sizeof leafMate / sizeof leafMate[0]) {
+		for (i = 0; i < leafMateN && leafMate[i].t != leafUnder; i++)
+			;
+		if (i == leafMateN) {
+			leafMate[leafMateN].t = leafUnder;
+			leafMate[leafMateN++].what = leaf;
+		}
+	}
 	for (i = 0; i < leafWasN; i++)
 		if (leafWas[i].vb == leafStream && leafWas[i].g.v == g->v && leafWas[i].g.a == g->a && leafWas[i].g.n == g->n && leafWas[i].g.b == g->b && leafWas[i].g.t == g->t) {
 			for (k = 0; k < 16 && leafWas[i].m[k] == m[k]; k++)
@@ -2038,6 +2249,7 @@ moved:
 		x = (float)breeze.t;
 		breeze.gust = 0.5f + 0.25f * sine(x * 0.61f) + 0.17f * sine(x * 1.37f + 1) + 0.08f * sine(x * 2.9f + 2);
 		breeze.gust = 1 + n[3] * (breeze.gust * 1.5f - 1);
+		breeze.force = n[0] * (insideNow() ? n[5] : 1); /* there is hardly any wind in a house */
 	}
 	if (!placed && breeze.seen != frames + 1) {
 		breeze.seen = frames + 1;
@@ -2068,15 +2280,37 @@ moved:
 		c[4 * i + 3] = (float)part1(p);
 	}
 	less = leaf == LOW ? 0.3f : 1;
+	sway = 0.07f * less * breeze.force * breeze.gust;
+	flutter = 0.024f * (less < 1 ? 0.5f : 1) * breeze.force * n[2] * (0.4f + 0.6f * breeze.gust);
+	if (other && breeze.force > 0) {
+		static u32 toldW[4], toldN;
+		float point = lampPoint(way), calm = (breeze.force < 0.5f ? 2 * breeze.force : 1) * (less < 1 ? 0.5f : 1) * (0.4f + 0.6f * breeze.gust);
+		for (i = 0; i < toldN && toldW[i] != lampW; i++)
+			;
+		if (i == toldN && toldN < 4 && point > 0) {
+			toldW[toldN++] = lampW;
+			say("wind: a point of a shadow is %d mm, in a picture of %u by %u", (int)(point * 1000), lampW, lampH);
+		}
+		if (!(point > 0))
+			point = lampW > 1 ? 0.04f : 0;
+		x = 2.5f * point; y = 1.4f * point;
+		x = (x < 0.22f ? x : 0.22f) * calm; y = (y < 0.08f ? y : 0.08f) * calm * (n[2] < 1 ? n[2] : 1);
+		if (alone) { /* nothing on the screen has to go with it, and it is far up */
+			x = 0.16f * calm;
+			y = 0.06f * calm;
+		}
+		sway = sway > x ? sway : x;
+		flutter = flutter > y ? flutter : y;
+	}
 	if (!told) {
 		told = 1;
 		say("wind: leaves move%s", v ? "" : ", as a whole");
 	}
 	if (!v) {
-		swayAll(d, way, 0.07f * less * n[0] * breeze.gust, at, placed);
+		swayAll(d, way, sway, at, placed);
 		return 2;
 	}
-	x = 4 * 0.07f * less * n[0] * breeze.gust / size; y = 4 * 0.024f * (less < 1 ? 0.5f : 1) * n[0] * n[2] * (0.4f + 0.6f * breeze.gust) / size;
+	x = 4 * sway / size; y = 4 * flutter / size;
 	w[0] = way[0]; w[1] = -0.12f; w[2] = way[1];
 	for (k = 0; k < 3 && placed; k++)
 		c[8 + k] = along(placeOf + 4 * k, w) / large[k];
@@ -2263,9 +2497,745 @@ static u32 flyDrawn(Corner *c, const Fly *f, const float *n, float shown, int bo
 	return m + paper(c + m, f->at, l, w, 0.42f * size, -0.4f * size, -0.075f * size, 0.075f * size, 1, 0, f, seen);
 }
 
+/* --------------------------------------------------------------- birds */
+/* A swarm with "Birds" in its shader is made of these. They come in flocks, land
+   near the heroes, hop about and peck, fly off when somebody comes too close, and
+   are back after a while. Where the ground is, and what is in the way, is asked
+   of the game, with the function that keeps its cameras out of walls. */
+#define FLOCKS 5
+#define BIRD_CORNERS 440
+enum { GONE, COMES, STANDS, LEAVES };
+typedef struct { float at[3], way[3], to[3], from[3], yaw, face, pitch, roll, beat, open, turn, look, nod, seed, in, t, hop, high, steer, lay; int mode, hops, asked; } Bird;
+static struct { float spot[3], from[3], t, seed; int there, fresh, told; } flock[SWARMS][FLOCKS];
+static u32 noSpot[5];                 /* why no place was found: no ground, too low or high, not level, behind something, no way from the sky */
+static Bird birds[SWARMS][BIRD_MOST];
+static const void *clearWay;
+static int groundKnown;               /* 1 yes, -1 the game does not tell */
+
+static void findWay(void)
+{
+	static const unsigned char is[] = { 0x51, 0x53, 0x55, 0x56, 0x8b, 0x74, 0x24, 0x1c, 0x32, 0xdb, 0x57, 0x85, 0xf6, 0x74, 0x04, 0xd9, 0xe8, 0xd9, 0x1e, 0x8b, 0x68, 0x38, 0x85, 0xed, 0x74, 0x22 };
+	const unsigned char *b = (const unsigned char *)exe, *h = b + *(const u32 *)(b + 0x3c), *p;
+	u32 all = *(const u32 *)(h + 0x50), i, k, n = *(const u32 *)(h + 0x1c), from = *(const u32 *)(h + 0x2c);
+	if (from > all || n > all - from || n < 64)
+		return;
+	for (p = b + from, i = 0; i < n - sizeof is; i++, p++) {
+		if (*p != 0x51)
+			continue;
+		for (k = 1; k < sizeof is && p[k] == is[k]; k++)
+			;
+		if (k == sizeof is) {
+			clearWay = p;
+			return;
+		}
+	}
+}
+
+/* is something between two places, and at which part of the way? */
+static int hits(const float *from, const float *to, float *part)
+{
+	static u32 nobody[32]; /* for a camera there it would leave out who is seen */
+	u32 a = (u32)(UINT_PTR)nobody, c, d;
+	*part = 1;
+	if (!clearWay)
+		return 0;
+	__asm__ volatile("pushl %3\n\tpushl %4\n\tpushl %5\n\tcall *%6" : "+a"(a), "=&c"(c), "=&d"(d) : "S"(part), "D"(to), "b"(from), "m"(clearWay)
+			 : "memory", "cc", "st", "st(1)", "st(2)", "st(3)", "st(4)", "st(5)", "st(6)", "st(7)");
+	return (a & 255) != 0 && *part >= 0 && *part <= 1;
+}
+static int hitsAt(float x, float y, float z, float x2, float y2, float z2)
+{
+	float a[3] = { x, y, z }, b[3] = { x2, y2, z2 }, part;
+	return hits(a, b, &part);
+}
+/* the ground below, from a little above y to below it */
+static int groundAt(float x, float z, float y, float up, float down, float *is)
+{
+	float a[3] = { x, y + up, z }, b[3] = { x, y - down, z }, part;
+	if (!hits(a, b, &part) || part <= 0)
+		return 0;
+	*is = y + up - part * (up + down);
+	return 1;
+}
+
+static float turned(float a) { return a > 3.14159265f ? a - 6.2831853f : a < -3.14159265f ? a + 6.2831853f : a; }
+static float cosine(float v) { return sine(v + 1.5707963f); }
+static float towards(float x, float z)
+{
+	__asm__("fpatan" : "+t"(z) : "u"(x) : "st(1)"); /* the angle of x over z */
+	return z;
+}
+static float near1(float v, float to, float k) { return v + (to - v) * (k > 1 ? 1 : k); }
+
+/* A place for a flock: level, with nothing between it and the hero, and with a
+   free way from the sky. One try for a picture. */
+static int findSpot(u32 s, u32 f, const float *n, const float *hero, const float *fast, const float *before)
+{
+	float a = (chance() + chance() - 1) * (chance() < 0.85f ? 0.75f : 3.14f), r = n[S_SHY] + 1.3f + chance() * chance() * (n[S_RADIUS] > n[S_SHY] + 2 ? n[S_RADIUS] - n[S_SHY] - 1.3f : 0.7f);
+	float home[3] = { hero[0] + fast[0] * 1.6f, hero[1], hero[2] + fast[1] * 1.6f }; /* where they are going */
+	float x = eye.f[0] * cosine(a) + eye.f[2] * sine(a), z = eye.f[2] * cosine(a) - eye.f[0] * sine(a), l = root(x * x + z * z), y, y2, b, p[3];
+	u32 i;
+	if (!(l > 0.05f))
+		return 0;
+	p[0] = home[0] + x / l * r; p[2] = home[2] + z / l * r;
+	if (!groundAt(p[0], p[2], home[1], 2, 2, &y))
+		return noSpot[0]++, 0;
+	if (y < before[0] - 0.4f || y > before[1] + 1.2f) /* lower than anybody stood is often water */
+		return noSpot[1]++, 0;
+	p[1] = y;
+	for (i = 0; i < 4; i++)
+		if (!groundAt(p[0] + (i & 1 ? 0.7f : -0.7f), p[2] + (i & 2 ? 0.7f : -0.7f), y, 0.8f, 0.8f, &y2) || y2 - y > 0.35f || y - y2 > 0.35f)
+			return noSpot[2]++, 0;
+	if (hitsAt(hero[0], hero[1] + 1.3f, hero[2], p[0], y + 0.5f, p[2]))
+		return noSpot[3]++, 0;
+	b = chance() * 6.2831853f;
+	for (i = 0; i < 3; i++)
+		flock[s][f].spot[i] = p[i];
+	flock[s][f].from[0] = p[0] + sine(b) * 18; flock[s][f].from[1] = y + 10; flock[s][f].from[2] = p[2] + cosine(b) * 18;
+	if (hitsAt(p[0], y + 0.6f, p[2], flock[s][f].from[0], flock[s][f].from[1], flock[s][f].from[2]))
+		return noSpot[4]++, 0;
+	return 1;
+}
+
+static void takeOff(Bird *b, const float *home, float later)
+{
+	float x = b->at[0] - home[0], z = b->at[2] - home[2];
+	b->t = b->hop > 0 && b->mode == STANDS ? 0 : later; /* nobody waits in the middle of a hop */
+	b->mode = LEAVES;
+	b->steer = 0;
+	b->hop = 0;
+	b->face = towards(x, z) + (chance() - 0.5f) * 1.3f;
+}
+
+static void birdOn(Bird *b, u32 s, u32 f, const float *n, float dt)
+{
+	float l = n[S_SIZE] / 100, stand = 0.27f * l, d[3], k, want, away, *spot = flock[s][f].spot;
+	u32 i;
+	b->lay = near1(b->lay, b->mode == STANDS ? 1 : 0, dt * (b->mode == STANDS ? 8 : 2)); /* how much the ground that is seen counts */
+	b->t -= dt;
+	if (b->nod > 0)
+		b->nod -= dt;
+	if (b->mode == COMES) {
+		if (b->t > 0)
+			return; /* not all at once */
+		b->in = b->in + dt > 1 ? 1 : b->in + dt;
+		for (away = 0, i = 0; i < 3; i++) {
+			d[i] = b->to[i] + (i == 1 ? stand : 0) - b->at[i];
+			away += i == 1 ? 0 : d[i] * d[i];
+		}
+		away = root(away);
+		d[1] += away > 1 ? away * 0.12f : 0; /* down in a bow */
+		k = root(along(d, d)) + 1e-4f;
+		if ((away < 0.12f && d[1] > -0.12f) || (k < 0.6f && b->t < -20)) {
+			b->mode = STANDS;
+			for (i = 0; i < 3; i++)
+				b->at[i] = b->to[i] + (i == 1 ? stand : 0);
+			b->t = 0.4f + chance();
+			b->way[0] = b->way[1] = b->way[2] = 0;
+			b->face = b->yaw;
+			return;
+		}
+		want = n[S_SPEED] * 7 * (k > 7 ? 1 : 0.13f + 0.87f * k / 7);
+		for (i = 0; i < 3; i++)
+			b->way[i] = near1(b->way[i], d[i] / k * want, dt * (k < 3 ? 7 : 2.2f));
+		b->open = near1(b->open, 1, dt * 6);
+		b->beat += dt * 6.2831853f * n[S_FLAP] * (k < 3.5f ? 1.15f : sine(b->t * 1.7f + b->seed * 40) > 0.1f ? 0.95f : 0.05f); /* they glide in between */
+		b->pitch = near1(b->pitch, k < 2.5f ? 0.75f : 0, dt * 5);
+		b->lay = away < 4 ? 1 - away / 4 : 0;
+	} else if (b->mode == LEAVES) {
+		if (b->t > 0)
+			return;
+		if (!b->steer) {
+			b->steer = (chance() - 0.5f) * 0.8f;
+			b->way[1] = 1.5f;
+		}
+		if ((b->hop -= dt) < 0) { /* is something in the way? */
+			b->hop = 0.25f;
+			if (hitsAt(b->at[0], b->at[1], b->at[2], b->at[0] + b->way[0] * 0.9f, b->at[1] + b->way[1] * 0.9f, b->at[2] + b->way[2] * 0.9f)) {
+				b->face += b->steer > 0 ? 1.1f : -1.1f;
+				b->way[1] += 2;
+			}
+		}
+		b->face = turned(b->face + b->steer * dt);
+		k = -b->t; /* so long on its way */
+		want = n[S_SPEED] * (k < 0.8f ? 3 + 5 * k : 7);
+		d[0] = sine(b->face) * 0.86f; d[2] = cosine(b->face) * 0.86f; d[1] = k < 1.2f ? 0.75f : 0.38f;
+		for (i = 0; i < 3; i++)
+			b->way[i] = near1(b->way[i], d[i] * want, dt * 4.5f);
+		b->open = near1(b->open, 1, dt * 14);
+		b->beat += dt * 6.2831853f * n[S_FLAP] * (k < 1.5f ? 1.35f : 1);
+		b->pitch = near1(b->pitch, k < 0.8f ? 0.7f : 0.3f, dt * 6);
+		for (away = 0, i = 0; i < 3; i++)
+			away += (b->at[i] - eye.at[i]) * (b->at[i] - eye.at[i]);
+		if (k > 9 || away > 40 * 40) {
+			b->in -= dt * 1.2f;
+			if (b->in <= 0)
+				b->mode = GONE;
+		}
+	}
+	if (b->mode != STANDS) {
+		for (i = 0; i < 3; i++)
+			b->at[i] += b->way[i] * dt;
+		if (b->mode == COMES && b->at[1] < b->to[1] + stand)
+			b->at[1] = b->to[1] + stand;
+		if (b->way[0] * b->way[0] + b->way[2] * b->way[2] > 0.04f) {
+			k = turned(towards(b->way[0], b->way[2]) - b->yaw);
+			b->yaw = turned(b->yaw + k * (dt * 6 > 1 ? 1 : dt * 6));
+			b->roll = near1(b->roll, k > 0.6f ? 0.6f : k < -0.6f ? -0.6f : k, dt * 5);
+		}
+		b->look = near1(b->look, 0, dt * 5);
+		return;
+	}
+	/* on the ground */
+	b->in = b->in + dt > 1 ? 1 : b->in + dt;
+	b->open = near1(b->open, 0, dt * 9);
+	b->roll = near1(b->roll, 0, dt * 9);
+	b->pitch = near1(b->pitch, b->nod > 0 ? -0.55f - 0.4f * sine(b->nod * 21) : 0.42f, dt * 16);
+	b->look = near1(b->look, b->nod > 0 ? 0 : b->turn, dt * 14); /* their heads turn in jerks */
+	b->yaw = turned(b->yaw + turned(b->face - b->yaw) * (dt * 13 > 1 ? 1 : dt * 13));
+	if (b->hop > 0) {
+		b->hop -= dt / (n[S_WALK] >= 0.5f ? 0.3f : 0.17f);
+		k = b->hop > 0 ? 1 - b->hop : 1;
+		for (i = 0; i < 3; i++)
+			b->at[i] = b->from[i] + (b->to[i] - b->from[i]) * k + (i == 1 ? stand + b->high * 4 * k * (1 - k) : 0);
+		if (n[S_WALK] >= 0.5f)
+			b->look = 0;
+		if (b->hop <= 0) {
+			b->hop = 0;
+			b->t = b->hops > 0 ? (n[S_WALK] >= 0.5f ? 0.02f : 0.05f + 0.08f * chance()) : 0.25f + 1.6f * chance();
+		}
+		return;
+	}
+	if (b->t > 0)
+		return;
+	k = chance();
+	if (b->hops <= 0 && k < 0.33f) { /* pecks */
+		b->nod = 0.55f + 0.6f * chance();
+		b->turn = 0;
+		b->t = b->nod + 0.2f + 0.6f * chance();
+		return;
+	}
+	if (b->hops <= 0 && k < 0.6f) { /* looks around */
+		b->turn = (chance() - 0.5f) * 2.2f;
+		if (chance() < 0.3f)
+			b->face = turned(b->face + (chance() - 0.5f) * 2);
+		b->t = 0.3f + 1.1f * chance();
+		return;
+	}
+	if (b->hops <= 0) {
+		b->hops = 1 + (int)(chance() * (n[S_WALK] >= 0.5f ? 7 : 4));
+		d[0] = b->at[0] - spot[0]; d[2] = b->at[2] - spot[2];
+		b->face = d[0] * d[0] + d[2] * d[2] > 1.5f ? towards(-d[0], -d[2]) + (chance() - 0.5f) : turned(b->face + (chance() - 0.5f) * 2.4f);
+		b->turn = 0;
+	}
+	b->hops--;
+	want = l * (n[S_WALK] >= 0.5f ? 0.35f : 0.6f + 0.7f * chance());
+	for (i = 0; i < 3; i++)
+		b->from[i] = b->at[i] - (i == 1 ? stand : 0);
+	b->to[0] = b->from[0] + sine(b->face) * want; b->to[2] = b->from[2] + cosine(b->face) * want;
+	if (!groundAt(b->to[0], b->to[2], b->from[1], 0.35f, 0.35f, &b->to[1]) || hitsAt(b->from[0], b->from[1] + 0.2f, b->from[2], b->to[0], b->to[1] + 0.2f, b->to[2])) {
+		b->hops = 0; /* there is an edge, or a wall */
+		b->face = turned(b->face + 2.2f);
+		b->t = 0.2f;
+		return;
+	}
+	b->high = n[S_WALK] >= 0.5f ? 0 : l * (0.18f + 0.15f * chance());
+	b->hop = 1;
+}
+
+/* From here on it is about how they look. A corner is so far in front of the
+   middle, to the right and above, in lengths of the bird. */
+typedef struct { float l[3], s[3], u[3], at[3], size; } Frame;
+static void spot3(const Frame *f, float a, float b, float c, float *to)
+{
+	u32 i;
+	for (i = 0; i < 3; i++)
+		to[i] = f->at[i] + (f->l[i] * a + f->s[i] * b + f->u[i] * c) * f->size;
+}
+static void turnBy(const float *a, const float *b, float by, float *x, float *y) /* two directions around the third */
+{
+	float s = sine(by), c = cosine(by);
+	u32 i;
+	for (i = 0; i < 3; i++) {
+		float p = a[i], q = b[i];
+		x[i] = p * c + q * s;
+		y[i] = q * c - p * s;
+	}
+}
+static float birdSlot;                /* which bird that is, and how much of the way to the ground that is seen it goes */
+static int corner(Corner *c, const float *at, float u, float v, float part, float seed, float light, float seen, float side)
+{
+	float r[3];
+	u32 k;
+	for (k = 0; k < 3; k++)
+		r[k] = at[k] - eye.at[k];
+	c->p[3] = along(r, eye.f);
+	if (!(c->p[3] > 0.12f && c->p[3] < 90))
+		return 0;
+	c->p[0] = along(r, eye.r) / now.x; c->p[1] = along(r, eye.u) / now.y; c->p[2] = now.a * c->p[3] + now.b;
+	c->a[0] = u; c->a[1] = v; c->a[2] = part; c->a[3] = seed;
+	c->b[0] = light; c->b[1] = seen; c->b[2] = side; c->b[3] = birdSlot;
+	return 1;
+}
+static float lightOn(const float *n) /* from above, and a little from the side of the viewer */
+{
+	float l = root(along(n, n) + 1e-12f), a = n[1] / l, b = -along(n, eye.f) / l;
+	return 0.66f + 0.26f * a + 0.12f * (b < 0 ? -b : b);
+}
+/* four places, one after the other around; u and v at the first and at the third */
+static u32 pane(Corner *c, float (*p)[3], const float *u, const float *v, float part, float seed, float seen, float side, float light)
+{
+	static const BYTE order[6] = { 0, 1, 2, 0, 2, 3 };
+	Corner q[4];
+	u32 i;
+	if (!(light > 0)) {
+		float a[3], b[3], n[3];
+		for (i = 0; i < 3; i++)
+			a[i] = p[2][i] - p[0][i], b[i] = p[3][i] - p[1][i];
+		n[0] = a[1] * b[2] - a[2] * b[1]; n[1] = a[2] * b[0] - a[0] * b[2]; n[2] = a[0] * b[1] - a[1] * b[0];
+		n[1] = n[1] < 0 ? -n[1] : n[1];
+		light = lightOn(n);
+	}
+	for (i = 0; i < 4; i++)
+		if (!corner(q + i, p[i], u[i], v[i], part, seed, light, seen, side))
+			return 0;
+	for (i = 0; i < 6; i++)
+		c[i] = q[order[i]];
+	return 6;
+}
+
+static struct { u32 n, pictures, any; float large, most; } birdSeen;
+static u32 birdDrawn(Corner *c, const Bird *b, const float *n, float shown)
+{
+	/* from the tail to the beak: how far in front, how high, how thick */
+	static const float body[10][3] = { { -0.27f, 0.01f, 0.003f }, { -0.18f, 0, 0.072f }, { -0.05f, -0.005f, 0.112f }, { 0.07f, 0, 0.112f }, { 0.155f, 0.04f, 0.084f },
+		{ 0.205f, 0.085f, 0.077f }, { 0.262f, 0.103f, 0.077f }, { 0.31f, 0.093f, 0.045f }, { 0.325f, 0.088f, 0.024f }, { 0.4f, 0.075f, 0.003f } };
+	static const float ends[4] = { 0, 1, 1, 0 }, sides[4] = { 0, 0, 1, 1 };
+	enum { AROUND = 7 };
+	Frame f, h;
+	float ring[10][AROUND + 1][3], bright[10][AROUND + 1], q[4][3], e[3], k, seen = shown * b->in, x, y, o = b->open, floor_ = b->to[1];
+	Corner w[4];
+	u32 i, j, m = 0;
+	int side;
+	if (b->mode == GONE || b->in <= 0)
+		return 0;
+	for (k = 0, i = 0; i < 3; i++) {
+		e[i] = b->at[i] - eye.at[i];
+		k += e[i] * e[i];
+	}
+	k = (root(k) - 0.35f) * 3;
+	seen *= k < 0 ? 0 : k > 1 ? 1 : k;
+	if (seen < 0.02f || along(e, eye.f) < 0.1f)
+		return 0;
+	k = along(e, eye.f);
+	x = along(e, eye.r) / now.x / k; y = along(e, eye.u) / now.y / k;
+	if (x > -1 && x < 1 && y > -1 && y < 1) { /* for the log */
+		x = n[S_SIZE] / 100 / now.x / k * 0.5f * (float)screenW;
+		birdSeen.n++;
+		birdSeen.large = birdSeen.large > x ? birdSeen.large : x;
+	}
+	f.size = n[S_SIZE] / 100 * (0.92f + 0.16f * part1(b->seed * 7.13));
+	x = sine(b->yaw); y = cosine(b->yaw);
+	f.l[0] = x * cosine(b->pitch); f.l[1] = sine(b->pitch); f.l[2] = y * cosine(b->pitch);
+	f.u[0] = -x * sine(b->pitch); f.u[1] = cosine(b->pitch); f.u[2] = -y * sine(b->pitch);
+	f.s[0] = y; f.s[1] = 0; f.s[2] = -x;
+	turnBy(f.s, f.u, -b->roll, f.s, f.u);
+	for (i = 0; i < 3; i++)
+		f.at[i] = b->at[i];
+	f.at[1] += o * 0.035f * f.size * sine(b->beat + 2.6f); /* each beat lifts it */
+	/* the head stays level and looks where it wants */
+	h = f;
+	turnBy(f.l, f.u, -b->pitch * (b->nod > 0 ? -0.35f : 0.8f), h.l, h.u);
+	turnBy(h.l, h.s, b->look, h.l, h.s);
+	spot3(&f, 0.13f, 0, 0.035f, h.at);
+	for (i = 0; i < 10; i++)
+		for (j = 0; j <= AROUND; j++) {
+			float a = (float)j / AROUND * 6.2831853f, up = cosine(a), out = sine(a), r = body[i][2], to[3];
+			const Frame *g = i > 4 ? &h : &f;
+			u32 t;
+			if (i > 4)
+				spot3(g, body[i][0] - 0.13f, out * r, body[i][1] - 0.035f + up * r, ring[i][j]);
+			else
+				spot3(g, body[i][0], out * r * 0.94f, body[i][1] + up * r, ring[i][j]);
+			for (t = 0; t < 3; t++)
+				to[t] = g->s[t] * out + g->u[t] * up;
+			bright[i][j] = lightOn(to);
+		}
+	for (i = 0; i < 9; i++)
+		for (j = 0; j < AROUND; j++) {
+			static const BYTE order[6] = { 0, 1, 2, 0, 2, 3 };
+			for (k = 1, side = 0; side < 4; side++) {
+				u32 a = i + (side == 1 || side == 2), d = j + (side >= 2);
+				if (!corner(w + side, ring[a][d], (float)d / AROUND, 1 - (float)a / 9, 1, b->seed, bright[a][d], seen, 0))
+					k = 0;
+			}
+			for (side = 0; side < 6 && k > 0; side++)
+				c[m++] = w[order[side]];
+		}
+	/* the tail, wide while it brakes */
+	x = 0.04f + 0.075f * o * (b->mode == COMES ? 1 : 0.6f);
+	spot3(&f, -0.22f, -0.03f, 0.03f, q[0]); spot3(&f, -0.22f, 0.03f, 0.03f, q[1]); spot3(&f, -0.52f, x, 0.015f, q[2]); spot3(&f, -0.52f, -x, 0.015f, q[3]);
+	m += pane(c + m, q, ends, sides, 2, b->seed, seen, 0, 0);
+	/* wings: two pieces each, folded along the body or spread */
+	x = n[S_RAISE] + n[S_SWING] * sine(b->beat); y = x + 0.75f * n[S_SWING] * sine(b->beat - 1.1f);
+	for (side = -1; side <= 1; side += 2) {
+		static const float shut[6][3] = { { 0.13f, 0.085f, 0.055f }, { 0.08f, 0.118f, -0.055f }, { -0.1f, 0.095f, 0.065f }, { -0.12f, 0.108f, -0.035f }, { -0.38f, 0.025f, 0.045f }, { -0.36f, 0.035f, 0.02f } };
+		static const float wide[6][3] = { { 0.13f, 0.06f, 0.05f }, { -0.1f, 0.06f, 0.04f }, { 0.16f, 0.34f, 0.05f }, { -0.09f, 0.33f, 0.05f }, { 0.0f, 0.68f, 0.05f }, { -0.09f, 0.62f, 0.05f } };
+		float p[6][3], s = (float)side;
+		for (i = 0; i < 6; i++) {
+			float out = wide[i][1], up = wide[i][2], a = i < 2 ? 0 : x;
+			if (i >= 2) { /* the arm beats, and the hand comes after it */
+				float r = 0.28f;
+				out = 0.06f + r * cosine(a); up = 0.05f + r * sine(a);
+				if (i >= 4) {
+					out += (wide[i][1] - 0.34f) * cosine(y); up += (wide[i][1] - 0.34f) * sine(y);
+				}
+			}
+			spot3(&f, shut[i][0] + (wide[i][0] - shut[i][0]) * o, s * (shut[i][1] + (out - shut[i][1]) * o), shut[i][2] + (up - shut[i][2]) * o, p[i]);
+		}
+		for (j = 0; j < 2; j++) {
+			float u[4] = { 0.5f * (float)j, 0.5f + 0.5f * (float)j, 0.5f + 0.5f * (float)j, 0.5f * (float)j };
+			for (i = 0; i < 3; i++) {
+				q[0][i] = p[2 * j][i]; q[1][i] = p[2 * j + 2][i]; q[2][i] = p[2 * j + 3][i]; q[3][i] = p[2 * j + 1][i];
+			}
+			m += pane(c + m, q, u, sides, 0, b->seed, seen, s, 0);
+		}
+	}
+	if (o < 0.6f || (b->mode == COMES && b->pitch > 0.3f)) /* legs, turned to the viewer */
+		for (side = -1; side <= 1; side += 2) {
+			float top[3], foot[3], r[3];
+			spot3(&f, -0.02f, 0.045f * (float)side, -0.09f, top);
+			for (i = 0; i < 3; i++)
+				foot[i] = b->at[i] + (f.s[i] * 0.05f * (float)side) * f.size;
+			foot[0] += sine(b->yaw) * 0.03f * f.size; foot[2] += cosine(b->yaw) * 0.03f * f.size;
+			foot[1] = b->at[1] - 0.265f * n[S_SIZE] / 100;
+			r[0] = eye.r[0] * 0.011f * f.size; r[1] = eye.r[1] * 0.011f * f.size; r[2] = eye.r[2] * 0.011f * f.size;
+			for (i = 0; i < 3; i++) {
+				q[0][i] = top[i] - r[i]; q[1][i] = foot[i] - r[i]; q[2][i] = foot[i] + r[i]; q[3][i] = top[i] + r[i];
+			}
+			m += pane(c + m, q, ends, sides, 3, b->seed, seen, (float)side, 0.8f);
+			for (i = 0; i < 3; i++) { /* toes */
+				float ahead = (i == 0 ? sine(b->yaw) : i == 2 ? cosine(b->yaw) : 0) * f.size, aside = f.s[i] * f.size, up = i == 1 ? 0.012f * f.size : 0;
+				q[0][i] = foot[i] - ahead * 0.035f + up; q[1][i] = foot[i] + ahead * 0.06f - aside * 0.035f + up;
+				q[2][i] = foot[i] + ahead * 0.08f + up; q[3][i] = foot[i] + ahead * 0.06f + aside * 0.035f + up;
+			}
+			m += pane(c + m, q, ends, sides, 3, b->seed, seen, (float)side, 0.8f);
+		}
+	k = b->at[1] - floor_ - 0.27f * n[S_SIZE] / 100; /* a soft shadow below, fainter the higher it is */
+	if (b->mode == STANDS)
+		k = b->hop > 0 ? b->high * 4 * b->hop * (1 - b->hop) : 0;
+	if (k < 1.5f && b->mode != LEAVES) {
+		float r = (0.3f + 0.35f * o) * f.size + k * 0.1f, fy = b->mode == STANDS && b->hop > 0 ? b->from[1] + (b->to[1] - b->from[1]) * (1 - b->hop) : floor_;
+		for (i = 0; i < 4; i++) {
+			float a = (i == 0 || i == 3 ? -1.0f : 1.0f) * r, d = (i < 2 ? -1.0f : 1.0f) * r;
+			q[i][0] = b->at[0] + sine(b->yaw) * a + cosine(b->yaw) * d * 0.7f;
+			q[i][1] = fy + 0.012f;
+			q[i][2] = b->at[2] + cosine(b->yaw) * a - sine(b->yaw) * d * 0.7f;
+		}
+		m += pane(c + m, q, ends, sides, 4, b->seed, seen * (k < 0 ? 1 : 1 - k / 1.5f), 0, 1);
+	}
+	return m;
+}
+
+static u32 birdsDrawn(Corner *c, u32 s, float (*home)[3], u32 h, float dt, float shown)
+{
+	static float old[4][3], fast[4], going[4][2], low[2] = { 1e9f, -1e9f }, look;
+	static u32 seen, tries, oldN;
+	const float *n = swarm[s].n;
+	u32 i, j, k, m = 0, all = n[S_COUNT] > BIRD_MOST ? BIRD_MOST : (u32)n[S_COUNT], each = n[S_FLOCK] >= 1 ? (u32)n[S_FLOCK] : 5, flocks;
+	float d, close;
+	flocks = (all + each - 1) / each;
+	if (flocks > FLOCKS) {
+		flocks = FLOCKS;
+		each = (all + FLOCKS - 1) / FLOCKS;
+	}
+	if (seen != frames + 1) { /* once for a picture: how fast the heroes are, and where they stood */
+		float y;
+		seen = frames + 1;
+		for (i = 0; i < h; i++) {
+			d = i < oldN && dt > 1e-4f ? root((home[i][0] - old[i][0]) * (home[i][0] - old[i][0]) + (home[i][2] - old[i][2]) * (home[i][2] - old[i][2])) / dt : 0;
+			fast[i] = near1(fast[i], d < 15 ? d : 0, dt * 6);
+			for (j = 0; j < 2; j++)
+				going[i][j] = near1(going[i][j], d > 0 && d < 15 ? (home[i][2 * j] - old[i][2 * j]) / dt : 0, dt * 4);
+			memcpy(old[i], home[i], 12);
+		}
+		oldN = h;
+		if (home[0][1] < low[0] - 3 || home[0][1] > low[1] + 3 || !(low[0] <= low[1]))
+			low[0] = low[1] = home[0][1];
+		low[0] = near1(low[0] < home[0][1] ? low[0] : home[0][1], home[0][1], dt * 0.02f);
+		low[1] = near1(low[1] > home[0][1] ? low[1] : home[0][1], home[0][1], dt * 0.02f);
+		if (!groundKnown && (look -= dt) < 0) { /* does the game know the ground where the hero stands? */
+			look = 0.3f;
+			if (!clearWay && !tries)
+				findWay();
+			if (groundAt(home[0][0], home[0][2], home[0][1], 1, 1, &y) && y - home[0][1] < 0.35f && home[0][1] - y < 0.35f) {
+				groundKnown = 1;
+				say("birds: the ground is known, %d mm from where the hero stands", (int)((y - home[0][1]) * 1000));
+			} else if (++tries > 60 || !clearWay) {
+				groundKnown = -1;
+				say("birds: %s, so none can land", clearWay ? "the game does not say where the ground is" : "how the game finds the ground is not known in this version");
+			}
+		}
+	}
+	if (groundKnown != 1)
+		return 0;
+	for (i = 0; i < flocks; i++) {
+		u32 first = i * each, end = first + each > all ? all : first + each, gone = 0, stands = 0;
+		int scared = 0;
+		float *spot = flock[s][i].spot, *who = home[0];
+		for (j = first; j < end; j++) {
+			gone += birds[s][j].mode == GONE;
+			stands += birds[s][j].mode == STANDS;
+		}
+		flock[s][i].t -= dt;
+		if (gone == end - first) {
+			if (flock[s][i].there) { /* the last one is away */
+				flock[s][i].there = 0;
+				flock[s][i].t = n[S_AWAY] * (0.6f + 0.8f * chance());
+			}
+			k = i % h; /* around each of the heroes, but only those who are with the first */
+			if ((home[k][0] - home[0][0]) * (home[k][0] - home[0][0]) + (home[k][2] - home[0][2]) * (home[k][2] - home[0][2]) > 64)
+				k = 0;
+			if (flock[s][i].t > 0 || !(dt > 0) || !findSpot(s, i, n, home[k], going[k], low)) {
+				k = noSpot[0] + noSpot[1] + noSpot[2] + noSpot[3] + noSpot[4];
+				if (k >= 900 && k % 900 == 0 && k < 9000)
+					say("birds: %u places tried: %u without ground, %u too low or high, %u not level, %u behind something, %u without a way from the sky", k, noSpot[0], noSpot[1], noSpot[2], noSpot[3], noSpot[4]);
+				continue;
+			}
+			flock[s][i].there = 1;
+			flock[s][i].told = 0;
+			flock[s][i].t = n[S_STAY] * (0.6f + 0.8f * chance());
+			flock[s][i].seed = (float)(u32)(chance() * (n[S_SORTS] >= 1 ? n[S_SORTS] : 1));
+			for (j = first; j < end; j++) {
+				Bird *b = &birds[s][j];
+				float a = chance() * 6.2831853f, r = 0.2f + 0.9f * chance();
+				memset(b, 0, sizeof *b);
+				b->to[0] = spot[0] + sine(a) * r; b->to[2] = spot[2] + cosine(a) * r;
+				if (!groundAt(b->to[0], b->to[2], spot[1], 0.8f, 0.8f, &b->to[1]))
+					memcpy(b->to, spot, 12);
+				for (k = 0; k < 3; k++)
+					b->at[k] = flock[s][i].from[k] + (chance() - 0.5f) * 5;
+				b->mode = COMES;
+				b->t = chance() * 1.4f;
+				b->seed = (flock[s][i].seed + 0.02f + 0.96f * chance()) / (n[S_SORTS] >= 1 ? n[S_SORTS] : 1);
+				b->yaw = towards(b->to[0] - b->at[0], b->to[2] - b->at[2]);
+				b->beat = chance() * 6;
+				b->open = 1;
+				if (flock[s][i].fresh) { /* the heroes have just come here: these were here before */
+					b->mode = STANDS;
+					memcpy(b->at, b->to, 12);
+					b->at[1] += 0.27f * n[S_SIZE] / 100;
+					b->yaw = b->face = turned(a);
+					b->open = 0;
+					b->lay = 1;
+					b->t = 0.5f + 2 * chance();
+				}
+			}
+			flock[s][i].fresh = 0;
+			if (!swarm[s].told) {
+				swarm[s].told = 1;
+				say("birds: %s, %u of them, on their way", swarm[s].title, end - first);
+			}
+			gone = 0;
+		}
+		if (stands && !flock[s][i].told) {
+			static u32 lines;
+			flock[s][i].told = 1;
+			d = root((home[0][0] - spot[0]) * (home[0][0] - spot[0]) + (home[0][2] - spot[2]) * (home[0][2] - spot[2]));
+			if (lines++ < 15)
+				say("birds: %u of %s are on the ground, %d cm from the hero and %d cm higher", stands, swarm[s].title, (int)(d * 100), (int)((spot[1] - home[0][1]) * 100));
+		}
+		for (close = 1e9f, j = 0; j < h; j++) { /* who runs is feared more */
+			d = root((home[j][0] - spot[0]) * (home[j][0] - spot[0]) + (home[j][2] - spot[2]) * (home[j][2] - spot[2]));
+			if (d - n[S_SHY] * (0.55f + 0.16f * fast[j]) - 0.6f < close) {
+				close = d - n[S_SHY] * (0.55f + 0.16f * fast[j]) - 0.6f;
+				who = home[j];
+			}
+			if (j == 0 && d > n[S_RADIUS] + 16)
+				scared = 1; /* left alone, they look for the heroes again */
+		}
+		d = root((home[0][0] - spot[0]) * (home[0][0] - spot[0]) + (home[0][2] - spot[2]) * (home[0][2] - spot[2]));
+		if (d > n[S_RADIUS] + 9 && (spot[0] - eye.at[0]) * eye.f[0] + (spot[2] - eye.at[2]) * eye.f[2] < 0) { /* left behind, and nobody looks */
+			for (j = first; j < end; j++)
+				birds[s][j].mode = GONE;
+			flock[s][i].there = 0;
+			flock[s][i].t = 0.3f;
+			continue;
+		}
+		scared |= close < 0 || (stands && flock[s][i].t < 0);
+		for (j = first; j < end; j++) {
+			Bird *b = &birds[s][j];
+			if (scared && (b->mode == STANDS || (b->mode == COMES && close < 0)))
+				takeOff(b, who, b->mode == COMES ? 0 : chance() * (close < 0 ? 0.3f : 1.2f));
+			if (b->mode != GONE && dt > 0)
+				birdOn(b, s, i, n, dt);
+			birdSlot = (float)j + 0.98f * (b->lay > 1 ? 1 : b->lay);
+			m += birdDrawn(c + m, b, n, shown);
+		}
+	}
+	birdSeen.pictures++;
+	birdSeen.any += birdSeen.n > 0;
+	birdSeen.most = birdSeen.most > birdSeen.large ? birdSeen.most : birdSeen.large;
+	birdSeen.n = 0;
+	birdSeen.large = 0;
+	if (birdSeen.pictures >= 900) {
+		static u32 lines;
+		if (lines++ < 12)
+			say("birds: in view in %u of %u pictures, the largest %d points long", birdSeen.any, birdSeen.pictures, (int)birdSeen.most);
+		memset(&birdSeen, 0, sizeof birdSeen);
+	}
+	return m;
+}
+
+/* The ground that the game walks on is coarser than the one that is seen. So
+   the depth of the scene is asked, for each bird along a line that goes straight
+   down through the place where it stands or is about to land: where does that
+   line go behind what is seen? The graphics card keeps the answers and moves the
+   corners by them, so nobody has to wait for it. */
+static IDirect3DTexture9 *seenGround[SWARMS][2];
+static IDirect3DPixelShader9 *groundLook;
+static IDirect3DVertexShader9 *birdVs;
+static int groundTurn[SWARMS], groundBroken;
+static void noGroundLook(void)
+{
+	if (birdVs)
+		IDirect3DVertexShader9_Release(birdVs);
+	if (groundLook)
+		IDirect3DPixelShader9_Release(groundLook);
+	birdVs = NULL;
+	groundLook = NULL;
+	groundBroken = 0;
+}
+static void noGround(void)
+{
+	u32 i;
+	for (i = 0; i < 2 * SWARMS; i++) {
+		if (seenGround[i / 2][i % 2])
+			IDirect3DTexture9_Release(seenGround[i / 2][i % 2]);
+		seenGround[i / 2][i % 2] = NULL;
+	}
+}
+static int birdGround(IDirect3DDevice9 *d, u32 s, float dt, const D3DSURFACE_DESC *b)
+{
+	static const char look[] = "sampler Old:register(s0);sampler D:register(s1);float4 S:register(c0);float4 V:register(c1);float4 K:register(c2);"
+		"float4 main(float4 p:TEXCOORD0,float4 q:TEXCOORD1):COLOR{"
+		"float2 o=tex2Dlod(Old,float4(q.x,0.5,0,0)).xy*q.y;float found=0,h=0,was=0,good=0;"
+		"for(int i=0;i<52;i++){float y=0.9-i*0.034;float3 c=p.xyz+K.xyz*y;float w=max(c.z,0.01);"
+		"float2 at=float2(0.5,0.5)+float2(c.x,-c.y)/w*0.5+S.xy*0.5;"
+		"float e=w-V.y/min(tex2Dlod(D,float4(at,0,0)).r-V.x,-0.0000001);"
+		"float now=step(0.05,c.z)*step(abs(at.x-0.5),0.5)*step(abs(at.y-0.5),0.5);"
+		"float hit=step(0,e)*step(was,0)*now*good*step(e-was,0.12+w*0.07)*(1-found);" /* what jumps is the edge of something in front */
+		"h+=hit*(y+0.034*e/max(e-was,0.0001));found+=hit;was=e;good=now;}"
+		"float k=max(K.w,1-step(0.5,o.y));return float4(lerp(o.x,h,k*found),max(o.y,found),0,1);}";
+	static const char move[] = "sampler L:register(s0);float4 K:register(c250);"
+		"void main(float4 p:POSITION,float4 a:TEXCOORD0,float4 b:TEXCOORD1,out float4 o:POSITION,out float4 c:TEXCOORD0,out float4 e:TEXCOORD1){"
+		"float h=tex2Dlod(L,float4((floor(b.w)+0.5)/24,0.5,0,0)).x*frac(b.w)*1.0204;o=p+K*h;c=a;e=b;}";
+	static Corner c[BIRD_MOST * 6];
+	static const BYTE order[6] = { 0, 1, 2, 2, 1, 3 };
+	IDirect3DSurface9 *was = NULL, *ds = NULL, *to;
+	ID3DBlob *code;
+	DWORD *words;
+	u32 i, j, k;
+	float n[12], up[4];
+	if (groundBroken || !depthTex)
+		return 0;
+	if (!birdVs) {
+		if ((words = compile(move, sizeof move - 1, "main", "vs_3_0", "the birds on the ground", &code)) != NULL) {
+			if (FAILED(IDirect3DDevice9_CreateVertexShader(d, words, &birdVs)))
+				birdVs = NULL;
+			code->lpVtbl->Release(code);
+		}
+		if (birdVs)
+			groundLook = pixelShader(d, look, sizeof look - 1, "main", "the ground below the birds");
+	}
+	for (i = 0; i < 2 && birdVs && groundLook; i++)
+		if (!seenGround[s][i]) {
+			if (FAILED(IDirect3DDevice9_CreateTexture(d, BIRD_MOST, 1, 1, D3DUSAGE_RENDERTARGET, D3DFMT_A32B32G32R32F, D3DPOOL_DEFAULT, &seenGround[s][i], NULL))) {
+				seenGround[s][i] = NULL;
+				break;
+			}
+			for (j = 0; j < BIRD_MOST; j++)
+				birds[s][j].asked = 0;
+		}
+	if (!birdVs || !groundLook || i < 2) {
+		groundBroken = 1;
+		say("birds: the ground that is seen cannot be told, so they stand on the one the game walks on");
+		return 0;
+	}
+	for (j = 0; j < BIRD_MOST; j++) {
+		Bird *f = &birds[s][j];
+		int onIt = f->mode == STANDS || f->mode == COMES;
+		const float *p = f->mode == COMES ? f->to : f->at;
+		float r[3], x0 = ((float)j * 2 - 1) / BIRD_MOST - 1, x1 = ((float)j * 2 + 1) / BIRD_MOST - 1;
+		r[0] = p[0] - eye.at[0]; r[2] = p[2] - eye.at[2];
+		r[1] = (f->mode == STANDS ? f->at[1] - 0.27f * swarm[s].n[S_SIZE] / 100 : f->to[1]) - eye.at[1];
+		if (f->mode == STANDS && f->hop > 0) /* without the hop itself */
+			r[1] = f->from[1] + (f->to[1] - f->from[1]) * (1 - f->hop) - eye.at[1];
+		for (i = 0; i < 6; i++) {
+			Corner *q = &c[6 * j + i];
+			k = order[i];
+			q->p[0] = k & 1 ? x1 : x0; q->p[1] = k & 2 ? -3.0f : 3.0f; q->p[2] = 0; q->p[3] = 1;
+			q->a[0] = along(r, eye.r) / now.x; q->a[1] = along(r, eye.u) / now.y; q->a[2] = onIt ? along(r, eye.f) : -1000; q->a[3] = 0;
+			q->b[0] = ((float)j + 0.5f) / BIRD_MOST; q->b[1] = f->asked ? 1.0f : 0.0f; q->b[2] = q->b[3] = 0;
+		}
+		f->asked = f->mode != GONE;
+	}
+	if (FAILED(IDirect3DDevice9_GetRenderTarget(d, 0, &was)) || !was)
+		return 0;
+	if (FAILED(IDirect3DDevice9_GetDepthStencilSurface(d, &ds)))
+		ds = NULL;
+	if ((to = surfaceOf(seenGround[s][groundTurn[s] ^ 1])) != NULL) {
+		up[0] = eye.r[1] / now.x; up[1] = eye.u[1] / now.y; up[2] = now.a * eye.f[1]; up[3] = eye.f[1];
+		n[0] = 1.0f / (float)b->Width; n[1] = 1.0f / (float)b->Height; n[2] = n[3] = 0;
+		n[4] = now.a; n[5] = now.b; n[6] = n[7] = 0;
+		n[8] = up[0]; n[9] = up[1]; n[10] = up[3]; n[11] = dt * 7 > 1 ? 1 : dt * 7;
+		IDirect3DDevice9_SetTexture(d, D3DVERTEXTEXTURESAMPLER0, NULL);
+		IDirect3DDevice9_SetTexture(d, 0, NULL);
+		IDirect3DDevice9_SetRenderTarget(d, 0, to);
+		IDirect3DDevice9_SetDepthStencilSurface(d, NULL); /* it is read now */
+		IDirect3DDevice9_SetRenderState(d, D3DRS_ZENABLE, 0);
+		IDirect3DDevice9_SetRenderState(d, D3DRS_ALPHABLENDENABLE, 0);
+		IDirect3DDevice9_SetSamplerState(d, 0, D3DSAMP_MINFILTER, D3DTEXF_POINT);
+		IDirect3DDevice9_SetSamplerState(d, 0, D3DSAMP_MAGFILTER, D3DTEXF_POINT);
+		IDirect3DDevice9_SetSamplerState(d, 1, D3DSAMP_MINFILTER, D3DTEXF_POINT);
+		IDirect3DDevice9_SetSamplerState(d, 1, D3DSAMP_MAGFILTER, D3DTEXF_POINT);
+		IDirect3DDevice9_SetTexture(d, 0, (IDirect3DBaseTexture9 *)seenGround[s][groundTurn[s]]);
+		IDirect3DDevice9_SetTexture(d, 1, (IDirect3DBaseTexture9 *)depthTex);
+		IDirect3DDevice9_SetPixelShaderConstantF(d, 0, n, 3);
+		IDirect3DDevice9_SetPixelShader(d, groundLook);
+		IDirect3DDevice9_SetVertexShader(d, swarmVs);
+		IDirect3DDevice9_DrawPrimitiveUP(d, D3DPT_TRIANGLELIST, BIRD_MOST * 2, c, sizeof c[0]);
+		groundTurn[s] ^= 1;
+		IDirect3DDevice9_SetTexture(d, 1, NULL);
+		IDirect3DDevice9_SetTexture(d, 0, NULL);
+		IDirect3DDevice9_SetRenderTarget(d, 0, was);
+		IDirect3DDevice9_SetDepthStencilSurface(d, ds);
+		IDirect3DDevice9_SetRenderState(d, D3DRS_ZENABLE, 1);
+		IDirect3DDevice9_SetRenderState(d, D3DRS_ALPHABLENDENABLE, 1);
+		for (i = 0; i < 2; i++) {
+			IDirect3DDevice9_SetSamplerState(d, i, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
+			IDirect3DDevice9_SetSamplerState(d, i, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
+		}
+		IDirect3DDevice9_SetTexture(d, D3DVERTEXTEXTURESAMPLER0, (IDirect3DBaseTexture9 *)seenGround[s][groundTurn[s]]);
+		IDirect3DDevice9_SetVertexShaderConstantF(d, LEAF_C, up, 1);
+		IDirect3DSurface9_Release(to);
+	}
+	IDirect3DSurface9_Release(was);
+	if (ds)
+		IDirect3DSurface9_Release(ds);
+	if (to) {
+		static int told;
+		if (!told) {
+			told = 1;
+			say("birds: they stand on the ground that is seen");
+		}
+	}
+	return to != NULL;
+}
+
 static void swarmDraw(IDirect3DDevice9 *d)
 {
-	static Corner c[SWARM_MOST * 18];
+	static Corner c[SWARM_MOST * 18 > BIRD_MOST * BIRD_CORNERS + 256 ? SWARM_MOST * 18 : BIRD_MOST * BIRD_CORNERS + 256];
 	static LONGLONG last;
 	static float clock;
 	IDirect3DSurface9 *back = NULL, *to = NULL;
@@ -2296,14 +3266,23 @@ static void swarmDraw(IDirect3DDevice9 *d)
 		int here = (s[S_INDOORS] >= 0.5f || (!inside && (dark || bright))) && (s[S_WORLD] < 0.5f || (dark || dim) == (s[S_WORLD] >= 1.5f));
 		float *shown = &swarm[i].shown;
 		if (*shown <= 0 && here)
-			for (j = 0; j < SWARM_MOST; j++)
+			for (j = 0; j < SWARM_MOST; j++) {
 				flies[i][j].at[1] = 1e9f;
+				if (j < BIRD_MOST)
+					birds[i][j].mode = GONE;
+				if (j < FLOCKS) {
+					flock[i][j].there = 0;
+					flock[i][j].t = j < 2 ? 0 : 1 + 6 * chance();
+					flock[i][j].fresh = j < 2;
+				}
+			}
 		*shown += here ? dt * 0.7f : -dt * 0.7f;
 		*shown = *shown < 0 || (inside && !here) ? 0 : *shown > 1 ? 1 : *shown;
 		if (*shown <= 0)
 			continue;
 		n = s[S_COUNT] > SWARM_MOST ? SWARM_MOST : (u32)s[S_COUNT];
-		for (m = 0, j = 0; j < n; j++) {
+		m = s[S_BIRDS] >= 0.5f ? birdsDrawn(c, i, home, h, dt, *shown) : 0;
+		for (j = 0; j < n && s[S_BIRDS] < 0.5f; j++) {
 			flyOn(&flies[i][j], s, home[j % h], dt, j, swarm[i].kinds);
 			m += flyDrawn(c + m, &flies[i][j], s, *shown, !swarm[i].kinds, swarm[i].whole);
 		}
@@ -2347,6 +3326,13 @@ static void swarmDraw(IDirect3DDevice9 *d)
 			for (j = 0; j < SAMPLER; j++)
 				IDirect3DDevice9_SetSamplerState(d, 1, samplerStates[j], j < 2 ? D3DTADDRESS_CLAMP : j < 5 ? D3DTEXF_LINEAR : 0);
 		}
+		if (s[S_BIRDS] >= 0.5f) {
+			int onGround = birdGround(d, i, dt, &b);
+			IDirect3DDevice9_SetViewport(d, &all);
+			IDirect3DDevice9_SetTexture(d, 0, (IDirect3DBaseTexture9 *)copy);
+			IDirect3DDevice9_SetVertexShader(d, onGround ? birdVs : swarmVs);
+		} else
+			IDirect3DDevice9_SetVertexShader(d, swarmVs);
 		k[3] = swarm[i].whole ? -(float)swarm[i].kinds : (float)swarm[i].kinds;
 		IDirect3DDevice9_SetPixelShaderConstantF(d, 0, k, 1);
 		IDirect3DDevice9_SetTexture(d, 1, (IDirect3DBaseTexture9 *)swarm[i].wings);
@@ -2354,6 +3340,7 @@ static void swarmDraw(IDirect3DDevice9 *d)
 		IDirect3DDevice9_DrawPrimitiveUP(d, D3DPT_TRIANGLELIST, m / 3, c, sizeof c[0]);
 	}
 	if (kept) {
+		IDirect3DDevice9_SetTexture(d, D3DVERTEXTEXTURESAMPLER0, NULL);
 		IDirect3DDevice9_SetTexture(d, 0, NULL);
 		IDirect3DDevice9_SetTexture(d, 1, NULL);
 		IDirect3DDevice9_SetRenderState(d, D3DRS_ZFUNC, deepTest);
@@ -3962,7 +4949,10 @@ static HRESULT WINAPI devTarget(Stand *s, DWORD i, IDirect3DSurface9 *t)
 	HRESULT r = IDirect3DDevice9_SetRenderTarget(DEV(s), i, t);
 	IDirect3DSurface9 *b = NULL;
 	if (!i && SUCCEEDED(r) && SUCCEEDED(IDirect3DDevice9_GetBackBuffer(DEV(s), 0, 0, D3DBACKBUFFER_TYPE_MONO, &b))) {
+		D3DSURFACE_DESC z;
 		now.onBack = b == t;
+		if (t && b != t && SUCCEEDED(IDirect3DSurface9_GetDesc(t, &z)))
+			lampW = z.Width, lampH = z.Height;
 		IDirect3DSurface9_Release(b);
 	}
 	return r;
@@ -4009,6 +4999,11 @@ static HRESULT WINAPI devStream(Stand *s, UINT n, IDirect3DVertexBuffer9 *b, UIN
 	if (!n)
 		streams++, leafStream = (u32)(UINT_PTR)b + at * 31;
 	return IDirect3DDevice9_SetStreamSource(DEV(s), n, b, at, size);
+}
+static HRESULT WINAPI devIndices(Stand *s, IDirect3DIndexBuffer9 *b)
+{
+	leafIndex = (u32)(UINT_PTR)b;
+	return IDirect3DDevice9_SetIndices(DEV(s), b);
 }
 static HRESULT WINAPI devPrim(Stand *s, D3DPRIMITIVETYPE t, UINT a, UINT n)
 {
@@ -4247,6 +5242,8 @@ static HRESULT WINAPI devCube(Stand *s, UINT e, UINT l, DWORD u, D3DFORMAT f, D3
 static HRESULT WINAPI devSetTexture(Stand *s, DWORD stage, IDirect3DBaseTexture9 *t)
 {
 	u32 part = SKY_NONE;
+	if (!stage)
+		leafUnder = t;
 	if (t)
 		t = swap(DEV(s), t, &part);
 	if (stage < 4) {
@@ -4275,7 +5272,7 @@ static HRESULT WINAPI d3dCreate(Stand *s, UINT a, D3DDEVTYPE t, HWND w, DWORD f,
 			return r;
 		vt[0] = same; vt[1] = addRef; vt[2] = devRelease; vt[6] = devGetD3D; vt[16] = devReset; vt[17] = devPresent;
 		vt[29] = devDepth; vt[37] = devTarget; vt[39] = devSetDepth; vt[40] = devGetDepth; vt[41] = devBegin; vt[42] = devEnd; vt[43] = devClear;
-		vt[81] = devPrim; vt[82] = devIndexed; vt[83] = devPrimUP; vt[84] = devIndexedUP; vt[87] = devDecl; vt[89] = devFVF; vt[94] = devConst; vt[100] = devStream;
+		vt[81] = devPrim; vt[82] = devIndexed; vt[104] = devIndices; vt[83] = devPrimUP; vt[84] = devIndexedUP; vt[87] = devDecl; vt[89] = devFVF; vt[94] = devConst; vt[100] = devStream;
 		vt[23] = devTexture; vt[24] = devVolume; vt[25] = devCube; vt[65] = devSetTexture;
 		vt[91] = devMakeVs; vt[92] = devSetVs; vt[106] = devMakePs; vt[107] = devSetPs;
 	}
@@ -4348,7 +5345,7 @@ API IDirect3D9 *WINAPI Direct3DCreate9(UINT v)
 			sky = (Known *)(b + 8);
 			skyN = ((u32 *)b)[1];
 		}
-		say("Hexam Editor runtime 43, %u textures to replace", knownN);
+		say("Hexam Editor runtime 49, %u textures to replace", knownN);
 		exe = GetModuleHandleA(NULL);
 		if ((b = readAll("debug.txt", NULL)) != NULL) {
 			debugOn = 1;
