@@ -807,8 +807,8 @@ function saveBody(box) {
     if (!Object.keys(o).length) delete SV.heroes[h.file];
   }]);
   const heroes = D.heroes.map(h => {
-    const at = inHero(h), many = (t, vs, o) => vs.length ? [el("h3", {}, t), ...vs.map(v => field(v.name, v.value, ...at(v.key), { who: h.name, help: v.help, options: v.options || undefined, ...o }))] : [];
-    return el("section.hero", {}, el("h2", {}, h.name), h.error ? el("p.note", {}, "This record cannot be shown: " + h.error + ". It is left as it is.") : "", ...many("Stats", h.stats), ...many("In use", h.gear.filter(g => g.options)), ...many("Abilities, steps bought", h.skills));
+    const at = inHero(h), many = (t, vs, o) => vs?.length ? [el("h3", {}, t), ...vs.map(v => field(v.name, v.value, ...at(v.key), { who: h.name, help: v.help, options: v.options || undefined, ...o }))] : [];
+    return el("section.hero", {}, el("h2", {}, h.name), h.error ? el("p.note", {}, "This record cannot be shown: " + h.error + ". It is left as it is.") : "", ...many("Stats", h.stats), ...many("In use", (h.gear || []).filter(g => g.options)), ...many("Abilities, steps bought", h.skills));
   });
 
   /* bag */

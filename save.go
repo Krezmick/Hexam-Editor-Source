@@ -306,10 +306,12 @@ var gearPaths = [][2]string{{"Weapon", "Group > CCharacterWeapon > Current Item 
 
 var bonusName = regexp.MustCompile(`^AbilityBonus(.+?)(Tal|Alice|Buki|Elco)$`)
 
-// skillOwner is the ending of the ability names of a hero.
+// skillOwner is the ending of the ability names of a hero. Those of the Shadow
+// World have the abilities of the one they are the shadow of.
 func skillOwner(file string) string {
 	f := strings.ToUpper(file)
-	for _, n := range [][2]string{{"TAL", "Tal"}, {"AILISH", "Alice"}, {"BUKI", "Buki"}, {"ELCO", "Elco"}} {
+	for _, n := range [][2]string{{"TAL", "Tal"}, {"AILISH", "Alice"}, {"BUKI", "Buki"}, {"ELCO", "Elco"},
+		{"KAZEL", "Tal"}, {"ALEXINE", "Alice"}, {"NICO", "Buki"}, {"CAFU", "Elco"}} {
 		if strings.Contains(f, n[0]) {
 			return n[1]
 		}
@@ -350,7 +352,7 @@ type SaveHero struct {
 
 // heroView lists what can be edited. bag limits the gear to what is carried.
 func (a *App) heroView(file string, fs []*Field, bag []bagItem, info map[int]itemInfo) *SaveHero {
-	h := &SaveHero{File: file, Name: prettyName(file)}
+	h := &SaveHero{File: file, Name: prettyName(file), Stats: []*SaveValue{}, Gear: []*SaveValue{}, Skills: []*SaveValue{}} // the page wants lists, also empty ones
 	one := func(path string) *Field {
 		if m := match(fs, splitPath(path)); len(m) == 1 && m[0].f.isNumber() {
 			return m[0].f
