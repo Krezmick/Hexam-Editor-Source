@@ -11,13 +11,16 @@ typedef unsigned char u8;
    and then the picture. */
 #define GAME "memory", "cc", "st", "st(1)", "st(2)", "st(3)", "st(4)", "st(5)", "st(6)", "st(7)"
 
+enum { WIDE = 7 };
 struct Mem { int on, active, held, cam; float yaw, pitch, side, saved[16], mine[3]; u32 hidden; int keys, why, kind; u32 going; int fresh; float at[3];
-	struct { u32 cam; float was, mine; } wide[10];
+	struct { u32 cam, view; float was, mine; } wide[WIDE]; u32 spare[2];
 	int free; float turn, tilt, far, near, zoom, spot[3]; int wheel, live, third, held3;
 	int dx, dy, sx, sy, quiet; float stale[2]; /* the mouse itself, see hands() */
 	struct { u32 moves, wheels, seen; float want, dist; u32 bad; } note; int reset; /* for the log, see mouseCamera in d3d9.c */
-	struct { int asked, was, blur, idle; u32 cam; float left, close, from[5], last[5]; } way; }; /* from one view to the other, see onTheWay() */
+	struct { int asked, was, blur, idle; u32 cam; float left, close, from[5], last[5]; } way; /* from one view to the other, see onTheWay() */
+	int layer; }; /* d3d9.c is there and says it does the blur */
 _Static_assert(__builtin_offsetof(struct Mem, note) == 340, "tell d3d9.c");
+_Static_assert(__builtin_offsetof(struct Mem, way.blur) == 376 && __builtin_offsetof(struct Mem, layer) == 436, "tell d3d9.c too");
 _Static_assert(sizeof(struct Mem) <= 512, "more than walk.go makes sure of"); /* the camera around the hero, see around() */ /* the field of view that each camera has by itself */ /* the last three are for the log */
 enum { SHOWN, OFF, NOT_IN_CHARGE, NO_CAMERA, OTHER_CAMERA, OTHER_KIND, NO_HERO, ANIMATION };
 
@@ -99,7 +102,7 @@ void before(u32 cam)
 {
 	struct Mem *m = MEM;
 	u32 r = U(cam, 0x34), i;
-	for (i = 0; i < 10; i++)
+	for (i = 0; i < WIDE; i++)
 		if (m->wide[i].cam == cam) {
 			if (r && F(r, 0xd0) == m->wide[i].mine) {
 				F(r, 0xd0) = m->wide[i].was;
@@ -420,7 +423,14 @@ static void around(u32 cam, float dt)
 static void blur(struct Mem *m, float much)
 {
 	u32 a, c = GLOBAL(SCENE), d;
-	m->way.blur = much > 0;
+	int was = m->way.blur;
+	/* For the blur of the game all of the picture is drawn somewhere else, and
+	   the layer would lose sight of it, with the display and all the effects. */
+	m->way.blur = much > 0 ? m->layer ? 2 : 1 : 0;
+	if (was != 1 && m->way.blur != 1)
+		return;
+	if (m->way.blur == 2)
+		much = 0;
 	if (c)
 		__asm__ volatile("push %3\n\tcall *%4" : "=a"(a), "+c"(c), "=d"(d) : "r"(*(u32 *)&much), "S"(table[BLUR]) : GAME);
 }
@@ -658,16 +668,31 @@ void after(u32 cam, float dt) //Reset FOV
 	k = NUMBER(WIDER) > 0 ? NUMBER(WIDER) : own;
 	k += ((NUMBER(WIDER_EYES) > 0 ? NUMBER(WIDER_EYES) : own) - k) * part;
 	k /= own;
-	for (i = 0; i < 10 && m->wide[i].cam; i++)
+	for (i = 0; i < WIDE; i++) /* cameras that are gone leave theirs behind */
+		if (m->wide[i].view == r)
+			m->wide[i].cam = 0;
+	for (i = 0; i < WIDE - 1 && m->wide[i].cam; i++)
 		;
-	if (i == 10)
-		return;
 	m->wide[i].cam = cam;
+	m->wide[i].view = r;
 	m->wide[i].was = a;
 	a = 2 * __builtin_atan2f(__builtin_sinf(a / 2) * k, __builtin_cosf(a / 2));
 	F(r, 0xd0) = a > 2.4f ? 2.4f : a;
 	m->wide[i].mine = F(r, 0xd0);
 	++*(unsigned short *)(r + 0x2c);
+}
+
+/* What the game keeps of a view, for when it goes from one camera to another, as
+   at the door of a house, has the game's own number. With the wide one in it,
+   that would be made wider again, and at the next door once more. */
+float kept(u32 r)
+{
+	struct Mem *m = MEM;
+	u32 i;
+	for (i = 0; i < WIDE; i++)
+		if (m->wide[i].cam && m->wide[i].view == r && F(r, 0xd0) == m->wide[i].mine)
+			return m->wide[i].was;
+	return F(r, 0xd0);
 }
 
 /* The keys, one that switches and one that is held in the original. The second

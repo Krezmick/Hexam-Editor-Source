@@ -87,7 +87,7 @@ static u32 knownN, replaced;
 
 /* Parts of the skies, from sky.idx; id is what it is. Rays start at them.
    The same file has the shine maps of armour and weapons. */
-enum { SKY_NONE, SKY_PART, SKY_STAR, SKY_SUN, SKY_MOON, SKY_GLOW, SHINE };
+enum { SKY_NONE, SKY_PART, SKY_STAR, SKY_SUN, SKY_MOON, SKY_GLOW, SHINE, LEAF, LOW, SKY_DARK = 0x100, SKY_BRIGHT = 0x200 }; /* the last two are added to a part of a sky, and say in which world that is */
  /* a glow is a sun whose picture other things use too */
 static Known *sky;
 static u32 skyN;
@@ -127,7 +127,8 @@ static int rowsOf(D3DFORMAT f, u32 w, u32 h, u32 *bytes, u32 *rows)
 {
 	switch ((u32)f) {
 	case D3DFMT_DXT1: *bytes = (w + 3) / 4 * 8; *rows = (h + 3) / 4; return 1;
-	case D3DFMT_DXT3: case D3DFMT_DXT5: *bytes = (w + 3) / 4 * 16; *rows = (h + 3) / 4; return 1;
+	/* The game asks for DXT4 where it has DXT5, and for DXT2. The pixels are the same. */
+	case D3DFMT_DXT2: case D3DFMT_DXT3: case D3DFMT_DXT4: case D3DFMT_DXT5: *bytes = (w + 3) / 4 * 16; *rows = (h + 3) / 4; return 1;
 	case D3DFMT_A8R8G8B8: case D3DFMT_X8R8G8B8: *bytes = w * 4; *rows = h; return 2;
 	}
 	return 0;
@@ -159,15 +160,13 @@ static int keyOf(IDirect3DTexture9 *t, u32 *a, u32 *b, D3DSURFACE_DESC *d)
 	return 1;
 }
 
-static IDirect3DTexture9 *loadDDS(IDirect3DDevice9 *dev, u32 id)
+static IDirect3DTexture9 *loadDDS(IDirect3DDevice9 *dev, const char *name)
 {
-	char name[64];
 	DWORD n = 0;
 	u32 *h, w, ht, mips, i, o = 128;
 	char *b;
 	D3DFORMAT f;
 	IDirect3DTexture9 *t = NULL;
-	wsprintfA(name, "textures\\%08x.dds", id);
 	b = readAll(name, &n);
 	if (!b) {
 		say("%s cannot be read", name);
@@ -213,6 +212,7 @@ static IDirect3DBaseTexture9 *swap(IDirect3DDevice9 *dev, IDirect3DBaseTexture9 
 	D3DSURFACE_DESC d;
 	Slot *s;
 	u32 k[4], i;
+	char name[64];
 	DWORD now, n;
 	EnterCriticalSection(&cs);
 	s = slotOf(b, 1);
@@ -236,11 +236,14 @@ static IDirect3DBaseTexture9 *swap(IDirect3DDevice9 *dev, IDirect3DBaseTexture9 
 		WriteFile(seenFile, k, 16, &n, NULL);
 	for (i = 0; i < skyN; i++)
 		if (sky[i].a == k[0] && sky[i].b == k[1] && sky[i].size == k[2])
-			s->sky = sky[i].id;
+			/* Parts of the sky in these were not known for long, and where the
+			   rays come from was settled without them. It stays that way. */
+			s->sky = (d.Format == D3DFMT_DXT2 || d.Format == D3DFMT_DXT4) && (sky[i].id & 0xff) < SHINE ? sky[i].id & ~0xffu : sky[i].id;
 	for (i = 0; i < knownN; i++)
 		if (known[i].a == k[0] && known[i].b == k[1] && known[i].size == k[2]) {
 			s->tries = 3;
-			r = loadDDS(dev, known[i].id);
+			wsprintfA(name, "textures\\%08x.dds", known[i].id);
+			r = loadDDS(dev, name);
 			if (r) {
 				say("texture %08x replaced", known[i].id);
 				replaced++;
@@ -302,6 +305,7 @@ static LONGLONG ticks(void)
 }
 static void paceAdd(LONGLONG since) { pace.ours += (double)(ticks() - since) * pace.each; }
 
+static u32 windN, swarmN;             /* leaves move, and swarms of the mods */
 static u32 lightN;                   /* effects that ask where the light comes from */
 static void eyeVote(const float *m, float ww);
 static float root(float v)
@@ -339,7 +343,7 @@ static void camera(void)
 	if (!(ww > 1e-12f))
 		return;
 	upwards(m, w, root(ww));
-	if (lightN)
+	if (lightN || swarmN || windN)
 		eyeVote(m, ww);
 	a = (z[0] * w[0] + z[1] * w[1] + z[2] * w[2]) / ww;
 	b = z[3] - a * w[3];
@@ -420,6 +424,7 @@ static void *inGame(const char *name);
 static int peek(const void *a, void *out, SIZE_T n);
 
 //Water
+static IDirect3DPixelShader9 *trailMix;
 static IDirect3DPixelShader9 *water, *flatten;
 static IDirect3DTexture9 *deep;       /* how far away everything behind the water is */
 static IDirect3DTexture9 *air;        /* two pixels, the colour of the whole picture and of its sky, changing slowly */
@@ -442,7 +447,22 @@ static IDirect3DVertexShader9 *placedVs[32], *shifted; /* those that get places 
 static u32 placedVsN;
 static IDirect3DPixelShader9 *setPs;
 static int hudOn;                     /* the display in the game has another size, or a key */
-#define BUSY (sceneN || water || hudOn)
+static int trailTried;
+/* leaves that move, and swarms: see there */
+#define SWARMS 8
+static u32 windVsN, leafAt[4];        /* 0, or LEAF, or LOW for what grows on the ground and on walls, which moves less */
+static u32 leafStream;
+static float windAt[5];               /* strength, speed, flutter, gusts, direction */
+static struct { IDirect3DVertexShader9 *old, *with; } windVs[512];
+#define SWARM_MOST 64
+enum { S_COUNT, S_SIZE, S_SPEED, S_RADIUS, S_LOW, S_HIGH, S_WORLD, S_INDOORS, S_FLAP, S_FRONT, S_BACK, S_SWING, S_RAISE, S_FLUTTER, S_NUMBERS };
+typedef struct { float at[3], way[3], to[3], next, beat, rest, seed, in; int home; } Fly;
+static struct { IDirect3DPixelShader9 *paint; IDirect3DTexture9 *wings; u32 kinds; int whole; float n[S_NUMBERS]; char title[64]; float shown; int told; } swarm[SWARMS];
+static Fly flies[SWARMS][SWARM_MOST];
+static u32 darkSky, brightSky;        /* the pictures in which such a sky was last seen */
+static IDirect3DVertexShader9 *swarmVs;
+static int trailCan;                  /* there may be such a way: where the display begins has to be known by then */
+#define BUSY (sceneN || water || hudOn || trailCan || windN || swarmN)
 
 /* Armour and weapons. What the makers of the game wanted to shine has a map
    that says how much. A thing that is drawn with one is drawn once more, into
@@ -517,7 +537,14 @@ static void noEffects(void)
 		if (fx[fxN].first)
 			IDirect3DPixelShader9_Release(fx[fxN].first);
 	}
-	sceneN = lightN = shineN = 0;
+	while (swarmN) {
+		swarmN--;
+		IDirect3DPixelShader9_Release(swarm[swarmN].paint);
+		if (swarm[swarmN].wings)
+			IDirect3DTexture9_Release(swarm[swarmN].wings);
+		swarm[swarmN].wings = NULL;
+	}
+	sceneN = lightN = shineN = windN = 0;
 }
 
 /* Where the light comes from. The sun and the moon are parts of the sky model
@@ -597,6 +624,22 @@ static int uses(const char *s, char c)
 	return *s == c;
 }
 
+/* whole numbers with spaces between, each a thousand times what is meant */
+static void thousandths(const char *s, float *to, u32 n)
+{
+	u32 i;
+	for (i = 0; i < n; i++) {
+		int v = 0, minus = 0;
+		while (*s == ' ')
+			s++;
+		if (*s == '-')
+			minus = 1, s++;
+		while (*s >= '0' && *s <= '9')
+			v = v * 10 + *s++ - '0';
+		to[i] = (float)(minus ? -v : v) / 1000;
+	}
+}
+
 static int makeShiner(IDirect3DDevice9 *dev)
 {
 	static const char src[] = "sampler S:register(s%u);float4 main(float2 uv:TEXCOORD%u,float4 p:TEXCOORD7):COLOR{"
@@ -620,9 +663,22 @@ static int makeShiner(IDirect3DDevice9 *dev)
 	return 1;
 }
 
+/* corners go through as they are, for whatever covers all of the picture */
+static int makeWhole(IDirect3DDevice9 *dev)
+{
+	static const char src[] = "void main(float4 p:POSITION,float2 t:TEXCOORD0,out float4 o:POSITION,out float2 u:TEXCOORD0){o=p;u=t;}";
+	ID3DBlob *c;
+	DWORD *code;
+	if (!vs && (code = compile(src, sizeof src - 1, "main", "vs_3_0", "the vertex shader", &c)) != NULL) {
+		if (FAILED(IDirect3DDevice9_CreateVertexShader(dev, code, &vs)))
+			vs = NULL;
+		c->lpVtbl->Release(c);
+	}
+	return vs != NULL;
+}
+
 static void loadEffects(IDirect3DDevice9 *dev)
 {
-	static const char vsrc[] = "void main(float4 p:POSITION,float2 t:TEXCOORD0,out float4 o:POSITION,out float2 u:TEXCOORD0){o=p;u=t;}";
 	WIN32_FILE_ATTRIBUTE_DATA a;
 	char p[MAX_PATH * 2], *list, *s;
 	ID3DBlob *c;
@@ -639,15 +695,13 @@ static void loadEffects(IDirect3DDevice9 *dev)
 	list = readAll("effects.txt", NULL);
 	if (!list)
 		return;
-	if (!vs && *list && (code = compile(vsrc, sizeof vsrc - 1, "main", "vs_3_0", "the vertex shader", &c)) != NULL) {
-		if (FAILED(IDirect3DDevice9_CreateVertexShader(dev, code, &vs)))
-			vs = NULL;
-		c->lpVtbl->Release(c);
-	}
+	if (*list)
+		makeWhole(dev);
 	for (s = list; *s && fxN < MAXFX;) {
-		char *line = s, *file, *title, *use, *src;
+		char *line = s, *file, *title, *use, *src, *numbers, *pics, *kinds;
 		Fx e;
 		DWORD n;
+		u32 k;
 		while (*s && *s != '\n' && *s != '\r')
 			s++;
 		while (*s == '\n' || *s == '\r')
@@ -655,8 +709,17 @@ static void loadEffects(IDirect3DDevice9 *dev)
 		file = column(&line);
 		title = column(&line);
 		use = column(&line);
+		numbers = column(&line);
 		if (!*file || !vs)
 			continue;
+		if (uses(use, 'v')) {
+			thousandths(numbers, windAt, 5);
+			windN = 1;
+			for (n = 0, k = 0; k < skyN; k++)
+				n += (sky[k].id & 0xff) == LEAF || (sky[k].id & 0xff) == LOW;
+			say("effect ready: %s, %u leaves known, each in all of its sizes", title, n);
+			continue;
+		}
 		memset(&e, 0, sizeof e);
 		e.depth = uses(use, 'd');
 		e.light = uses(use, 'l');
@@ -684,6 +747,36 @@ static void loadEffects(IDirect3DDevice9 *dev)
 			continue;
 		if ((src = readAll(file, &n)) == NULL) {
 			say("effect error in %s: the file cannot be read", title);
+			continue;
+		}
+		if (uses(use, 's')) { /* one of a swarm */
+			static const char pass[] = "void main(float4 p:POSITION,float4 a:TEXCOORD0,float4 b:TEXCOORD1,out float4 o:POSITION,out float4 c:TEXCOORD0,out float4 e:TEXCOORD1){o=p;c=a;e=b;}";
+			if (!swarmVs && (code = compile(pass, sizeof pass - 1, "main", "vs_3_0", "the places of a swarm", &c)) != NULL) {
+				if (FAILED(IDirect3DDevice9_CreateVertexShader(dev, code, &swarmVs)))
+					swarmVs = NULL;
+				c->lpVtbl->Release(c);
+			}
+			if (swarmN < SWARMS && swarmVs && (swarm[swarmN].paint = pixelShader(dev, src, n, "main", title)) != NULL) {
+				if (lstrcmpA(swarm[swarmN].title, title)) { /* others than before */
+					swarm[swarmN].shown = 0;
+					swarm[swarmN].told = 0;
+				}
+				lstrcpynA(swarm[swarmN].title, title, sizeof swarm[0].title);
+				thousandths(numbers, swarm[swarmN].n, S_NUMBERS);
+				pics = column(&line);
+				kinds = column(&line);
+				k = *kinds >= '1' && *kinds <= '8' ? *kinds - '0' : 0;
+				if (k != swarm[swarmN].kinds)
+					swarm[swarmN].shown = 0; /* so that there are some of each */
+				swarm[swarmN].kinds = k;
+				swarm[swarmN].whole = swarm[swarmN].kinds && kinds[1] == 'w'; /* pictures with both wings and the body */
+				swarm[swarmN].wings = swarm[swarmN].kinds && *pics ? loadDDS(dev, pics) : NULL;
+				if (!swarm[swarmN].wings)
+					swarm[swarmN].kinds = 0;
+				say("effect ready: %s%s", title, !swarm[swarmN].kinds ? "" : swarm[swarmN].whole ? ", with pictures of the mod" : ", with wings of the game");
+				swarmN++;
+			}
+			drop(src);
 			continue;
 		}
 		if (uses(use, 'w')) {
@@ -729,9 +822,13 @@ static void loadEffects(IDirect3DDevice9 *dev)
 	drop(list);
 }
 
+static IDirect3DTexture9 *trail; /* the scene of the picture before, with what is left of those before it */
 static void noTargets(void)
 {
 	u32 i;
+	if (trail)
+		IDirect3DTexture9_Release(trail);
+	trail = NULL;
 	for (i = 0; i < 2; i++) {
 		if (mask[i])
 			IDirect3DTexture9_Release(mask[i]);
@@ -790,6 +887,14 @@ static void allGone(void)
 	if (shifted)
 		IDirect3DVertexShader9_Release(shifted);
 	shifted = NULL;
+	while (windVsN) {
+		windVsN--;
+		if (windVs[windVsN].with)
+			IDirect3DVertexShader9_Release(windVs[windVsN].with);
+	}
+	if (swarmVs)
+		IDirect3DVertexShader9_Release(swarmVs);
+	swarmVs = NULL;
 	while (shineVsN) {
 		shineVsN--;
 		if (shineVs[shineVsN].with)
@@ -811,6 +916,10 @@ static void allGone(void)
 	if (flatten)
 		IDirect3DPixelShader9_Release(flatten);
 	flatten = NULL;
+	if (trailMix)
+		IDirect3DPixelShader9_Release(trailMix);
+	trailMix = NULL;
+	trailTried = trailCan = 0;
 	if (airMix)
 		IDirect3DPixelShader9_Release(airMix);
 	airMix = NULL;
@@ -1525,11 +1634,748 @@ end:
 	IDirect3DSurface9_Release(back);
 }
 
+/* While the view goes to the eyes of the hero or back, what was seen before
+   stays in the picture for a while. The game can do that by itself, but then it
+   draws all of the picture somewhere else, where this layer does not see it:
+   the display jumped to its own size, and the effects went off. So it is done
+   here, as strong as there, with the scene only and before the display. */
+static u32 walkAt, trailFrame, trailN;       /* the notes of runtime/walk */
+static LONGLONG trailTime;
+static void trailDraw(IDirect3DDevice9 *d)
+{
+	IDirect3DSurface9 *back = NULL, *to = NULL, *ds = NULL;
+	D3DSURFACE_DESC b;
+	LONGLONG t = ticks();
+	float y = (float)((double)(t - trailTime) * pace.each * (20 * 0.693147 / 1000)), c[4] = { 0 };
+	u32 i;
+	int fresh = trail && trailFrame == frames - 1 && y > 0;
+	y = y > 2 ? 2 : y;
+	c[0] = 1 / (1 + y * (1 + y * (0.5f + y * (0.166667f + y * 0.0416667f)))); /* half is left after a 20th of a second */
+	if (!trailMix || FAILED(IDirect3DDevice9_GetBackBuffer(d, 0, 0, D3DBACKBUFFER_TYPE_MONO, &back)))
+		return;
+	IDirect3DSurface9_GetDesc(back, &b);
+	if (!targets(d, &b))
+		goto end;
+	if (!trail && FAILED(IDirect3DDevice9_CreateTexture(d, b.Width, b.Height, 1, D3DUSAGE_RENDERTARGET, b.Format, D3DPOOL_DEFAULT, &trail, NULL))) {
+		trail = NULL;
+		goto end;
+	}
+	if ((to = surfaceOf(trail)) == NULL)
+		goto end;
+	if (fresh && (now.inScene || SUCCEEDED(IDirect3DDevice9_BeginScene(d)))) {
+		if (FAILED(IDirect3DDevice9_GetDepthStencilSurface(d, &ds)))
+			ds = NULL;
+		keep(d);
+		IDirect3DDevice9_SetDepthStencilSurface(d, NULL);
+		for (i = 0; i < PLAIN; i++)
+			IDirect3DDevice9_SetRenderState(d, plain[i][0], plain[i][1]);
+		IDirect3DDevice9_SetRenderState(d, D3DRS_ALPHABLENDENABLE, 1);
+		for (i = 0; i < SAMPLER; i++)
+			IDirect3DDevice9_SetSamplerState(d, 0, samplerStates[i], i < 2 ? D3DTADDRESS_CLAMP : i < 4 ? D3DTEXF_POINT : 0);
+		IDirect3DDevice9_SetFVF(d, D3DFVF_XYZW | D3DFVF_TEX1);
+		IDirect3DDevice9_SetVertexShader(d, vs);
+		IDirect3DDevice9_SetPixelShaderConstantF(d, 0, c, 1);
+		IDirect3DDevice9_SetTexture(d, 0, (IDirect3DBaseTexture9 *)trail);
+		quad(d, back, b.Width, b.Height, trailMix);
+		trailN++;
+		IDirect3DDevice9_SetTexture(d, 0, NULL);
+		IDirect3DDevice9_SetDepthStencilSurface(d, ds);
+		putBack(d);
+		if (ds)
+			IDirect3DSurface9_Release(ds);
+		if (!now.inScene)
+			IDirect3DDevice9_EndScene(d);
+	}
+	if (SUCCEEDED(IDirect3DDevice9_StretchRect(d, back, NULL, to, NULL, D3DTEXF_NONE))) {
+		trailFrame = frames;
+		trailTime = t;
+	}
+end:
+	if (to)
+		IDirect3DSurface9_Release(to);
+	IDirect3DSurface9_Release(back);
+}
+
+static int peek(const void *a, void *out, SIZE_T n);
+static u32 section(u32 first, u32 second);
+static int trailOn(void) /* is the view on its way? */
+{
+	int v = 0;
+	return trailCan && peek((void *)(walkAt + 376), &v, 4) && v == 2;
+}
+/* after each picture */
+static void trailLook(IDirect3DDevice9 *d)
+{
+	static const char src[] = "sampler s:register(s0);float4 K:register(c0);float4 main(float2 t:TEXCOORD0):COLOR{return float4(tex2D(s,t).rgb,K.x);}";
+	static int looked, said;
+	static u32 wayN;
+	int there = 0;
+	if (!looked) {
+		looked = 1;
+		walkAt = section(0x7865682e, 0x6d61); /* .hexam */
+		if (walkAt && !peek((void *)walkAt, &walkAt, 4))
+			walkAt = 0;
+	}
+	trailCan = 0;
+	if (!walkAt)
+		return;
+	if (!trailMix && !trailTried) {
+		trailTried = 1;
+		if (makeWhole(d))
+			trailMix = pixelShader(d, src, sizeof src - 1, "main", "the blur of the way to first person");
+	}
+	if (!peek((void *)(walkAt + 436), &there, 4))
+		return;
+	if (there != (trailMix != NULL))
+		*(volatile int *)(walkAt + 436) = trailMix != NULL;
+	trailCan = trailMix != NULL;
+	if (trailOn())
+		wayN++;
+	else if (wayN) {
+		if (said++ < 40)
+			say("the way to or from first person: %u pictures, %u of them blurred", wayN, trailN);
+		wayN = trailN = 0;
+	}
+}
+
+/* ------------------------------------------------- wind in the leaves */
+/* Leaves are known by their textures. While one is set, the vertex shader of
+   the game is another one, in which the place of a corner is moved before it is
+   used for anything. All that is moved works with places in the world, so that
+   what lies side by side moves alike, however it is turned or stretched. Things
+   are drawn once for each lamp, and all of it has to come out the same, so what
+   is needed of the camera is taken once for a picture. */
+#define LEAF_C 250                    /* the game uses the numbers below 96 */
+static struct { u32 frame, seen; double t; LONGLONG at; float x, y, gust; } breeze;
+static struct { u32 vb, what, whole; Drawn g; float m[16]; } leafWas[256]; /* leaves of this picture: they are drawn again for more light, without their texture */
+static u32 leafWasN, leafWasFrame;
+
+static float sine(float v)
+{
+	__asm__("fsin" : "+t"(v));
+	return v;
+}
+static double part1(double v) { return v - (double)(int)v + (v < 0 ? 1 : 0); }
+
+static IDirect3DVertexShader9 *withWind(IDirect3DDevice9 *d, IDirect3DVertexShader9 *v)
+{
+	IDirect3DVertexShader9 *n = NULL;
+	UINT size = 0;
+	DWORD *a, *b, a0;
+	u32 i, k, o = 1, len, end, two, at = 0xffff, A, B, temps = 0, until = 0, skin = 0, put = 0, dst;
+	for (i = 0; i < windVsN; i++)
+		if (windVs[i].old == v)
+			return windVs[i].with;
+	if (windVsN == sizeof windVs / sizeof windVs[0] || FAILED(IDirect3DVertexShader9_GetFunction(v, NULL, &size)) || size < 8 || size > 65536 || size % 4)
+		return NULL;
+	a = get(size);
+	b = get(size + 256);
+	end = size / 4;
+	if (!a || !b || FAILED(IDirect3DVertexShader9_GetFunction(v, a, &size)) || (a[0] >> 16) != 0xfffe || (a[0] >> 8 & 255) < 1 || (a[0] >> 8 & 255) > 2)
+		goto done;
+	two = (a[0] >> 8 & 255) == 2;
+#define LENGTH(i) \
+	if ((a[i] & 0xffff) == 0xfffe) \
+		len = 1 + (a[i] >> 16 & 0x7fff); \
+	else if (two) \
+		len = 1 + (a[i] >> 24 & 15); \
+	else if ((a[i] & 0xffff) == 0x51) \
+		len = 6; \
+	else \
+		for (len = 1; i + len < end && a[i + len] >> 31; len++) \
+			; \
+	if (i + len > end) \
+		goto done;
+	/* which one is the place, and what is free */
+	for (i = 1; i < end && a[i] != 0xffff; i += len) {
+		u32 op = a[i] & 0xffff;
+		LENGTH(i)
+		if (op == 0xfffe || op == 0x51)
+			continue;
+		if (op == 0x1f) {
+			if (len == 3 && (a[i + 1] & 0xf000f) == 0)
+				at = a[i + 2] & 0x7ff;
+			else if (len == 3 && (a[i + 1] & 15) == 1)
+				skin = 1;
+			continue;
+		}
+		for (k = 1; k < len; k++)
+			if ((a[i + k] & 0x70001800) == 0x10000000 && (a[i + k] & 0x7ff) == at)
+				until = i;
+	}
+	/* The new place needs a register that nothing else uses until it was read
+	   for the last time. What it is worked out in can be any other, as all of
+	   them are empty at the start. */
+	for (k = 1; k <= until; k += len) {
+		u32 j, op = a[k] & 0xffff;
+		LENGTH(k)
+		for (j = 1; j < len && op != 0xfffe && op != 0x51 && op != 0x1f; j++)
+			if (!(a[k + j] & 0x70001800))
+				temps |= 1u << (a[k + j] & 31);
+	}
+	for (B = 0; B < 12 && temps >> B & 1; B++)
+		;
+	A = B ? 0 : 1;
+	if (i >= end || at == 0xffff || skin || B >= 12 || !until)
+		goto done;
+	b[0] = a[0];
+	for (i = 1; a[i] != 0xffff; i += len) {
+		u32 op = a[i] & 0xffff;
+		LENGTH(i)
+		if (!put && op != 0xfffe && op != 0x51 && op != 0x1f) {
+#define T(r, mask) (0x80000000 | (mask) << 16 | (r))          /* written to */
+#define S(kind, r, order) (0x80000000 | (u32)(kind) << 28 | (order) << 16 | (r)) /* read: 0 of its own, 1 of the corner, 2 a number */
+#define DO(op, n) b[o++] = (op) | (two ? (n) << 24 : 0)
+			put = 1;
+			DO(9, 3); b[o++] = T(A, 1); b[o++] = S(1, at, 0xe4); b[o++] = S(2, LEAF_C, 0xe4);
+			DO(9, 3); b[o++] = T(A, 2); b[o++] = S(1, at, 0xe4); b[o++] = S(2, LEAF_C + 1, 0xe4);
+			DO(19, 2); b[o++] = T(A, 3); b[o++] = S(0, A, 0xe4);
+			DO(4, 4); b[o++] = T(A, 3); b[o++] = S(0, A, 0xe4); b[o++] = S(2, LEAF_C + 4, 0); b[o++] = S(2, LEAF_C + 4, 0x55) | 1 << 24; /* from -1 to 1 */
+			DO(11, 3); b[o++] = T(A, 12); b[o++] = S(0, A, 0x44); b[o++] = S(0, A, 0x44) | 1 << 24;
+			DO(4, 4); b[o++] = T(A, 3); b[o++] = S(0, A, 0xe4); b[o++] = S(0, A, 0xee) | 1 << 24; b[o++] = S(0, A, 0xe4); /* nearly a sine, a quarter as high */
+			DO(4, 4); b[o++] = T(B, 15); b[o++] = S(0, A, 0); b[o++] = S(2, LEAF_C + 2, 0xe4); b[o++] = S(1, at, 0xe4);
+			DO(4, 4); b[o++] = T(B, 15); b[o++] = S(0, A, 0x55); b[o++] = S(2, LEAF_C + 3, 0xe4); b[o++] = S(0, B, 0xe4);
+#undef T
+#undef S
+#undef DO
+		}
+		b[o] = a[i];
+		for (k = 1; k < len; k++) {
+			dst = a[i + k];
+			if (op != 0xfffe && op != 0x51 && op != 0x1f && (dst & 0x70001800) == 0x10000000 && (dst & 0x7ff) == at)
+				dst = (dst & ~0x700007ffu) | B;
+			b[o + k] = dst;
+		}
+		o += len;
+	}
+	b[o] = 0xffff;
+	if (!put || FAILED(IDirect3DDevice9_CreateVertexShader(d, b, &n)))
+		n = NULL;
+done:
+	a0 = a ? a[0] : 0;
+	drop(a);
+	drop(b);
+	windVs[windVsN].old = v;
+	windVs[windVsN++].with = n;
+	if (!n)
+		say("wind: a vertex shader stays as it is, its leaves only sway: version %x, %u words, place %d, bones %u, last read at %u, registers %x, %s", a0 & 0xffff, size / 4, at == 0xffff ? -1 : (int)at, skin, until, temps, put ? "refused" : "not made");
+	return n;
+}
+
+/* Before the game draws something it puts down where that is in the world, and
+   beside it the matrix from the world to the picture. With that it does not
+   matter which picture it is: the one on the screen, or the one that a lamp
+   sees, of which the shadows are made. Found by the function that does it. */
+static const float *placeOf, *sightOf;
+static void findPlace(void)
+{
+	const unsigned char *b = (const unsigned char *)exe, *h = b + *(const u32 *)(b + 0x3c), *p, *q;
+	u32 all = *(const u32 *)(h + 0x50), i, n = *(const u32 *)(h + 0x1c), from = *(const u32 *)(h + 0x2c);
+	if (from > all || n > all - from || n < 64)
+		return;
+	for (p = b + from, i = 0; i < n - 48; i++, p++) {
+		/* push esi, call, add esp 4, push the matrix, push esi, lea eax [esp+18], push eax, call it */
+		if (p[0] != 0x56 || p[1] != 0xe8 || p[6] != 0x83 || p[7] != 0xc4 || p[8] != 4 || p[9] != 0x68 || p[14] != 0x56 || p[15] != 0x8d || p[16] != 0x44 || p[17] != 0x24 || p[18] != 0x18 || p[19] != 0x50 || p[20] != 0xff || p[21] != 0x15)
+			continue;
+		q = p + 6 + *(const int *)(p + 2);
+		if (q < b + from || q > b + from + n - 48)
+			continue;
+		if (q[36] != 0xbf || q[41] != 0xf3 || q[42] != 0xa5) /* mov edi, the place; rep movs */
+			continue;
+		if (*(const u32 *)(p + 10) - (u32)(UINT_PTR)b >= all - 64 || *(const u32 *)(q + 37) - (u32)(UINT_PTR)b >= all - 64)
+			continue;
+		sightOf = (const float *)(UINT_PTR)*(const u32 *)(p + 10);
+		placeOf = (const float *)(UINT_PTR)*(const u32 *)(q + 37);
+		return;
+	}
+	say("wind: where things are is not known in this version of the game, so shadows of leaves stay still");
+}
+
+/* is that of the thing the game is about to draw? */
+static int placeKnown(void)
+{
+	static int looked;
+	u32 r, c, k;
+	if (!looked) {
+		looked = 1;
+		findPlace();
+	}
+	if (!placeOf)
+		return 0;
+	for (c = 0; c < 4; c++)
+		if (placeOf[4 * c + 3] != (c == 3 ? 1.0f : 0.0f))
+			return 0;
+	for (r = 0; r < 4; r++)
+		for (c = 0; c < 4; c++) {
+			float is = 0, much = 1e-6f, v;
+			for (k = 0; k < 4; k++) {
+				v = placeOf[4 * c + k] * sightOf[4 * k + r];
+				is += v;
+				much += v < 0 ? -v : v;
+			}
+			v = is - now.m[4 * r + c];
+			if (!((v < 0 ? -v : v) <= much * 1e-4f))
+				return 0;
+		}
+	return 1;
+}
+
+/* a direction of the world as the thing that is drawn sees it, times the square of its size */
+static void inThing(const float *w, float *out)
+{
+	const float *m = now.m;
+	float r = along(w, eye.r) * breeze.x, u = along(w, eye.u) * breeze.y, f = along(w, eye.f);
+	u32 i;
+	for (i = 0; i < 3; i++)
+		out[i] = r * m[i] + u * m[4 + i] + f * m[12 + i];
+}
+
+/* For shaders that cannot be changed: all that is drawn at once sways as one, by
+   the matrix from it to the picture. */
+static void swayAll(IDirect3DDevice9 *d, const float *way, float much, const float *at, int placed)
+{
+	float m[16], by[3], p;
+	u32 k;
+	memcpy(m, now.m, sizeof m);
+	p = (float)part1(breeze.t * 0.31 - (at[0] * way[0] + at[2] * way[1]) * 0.15);
+	p = much * sine(p * 6.2831853f);
+	by[0] = way[0] * p; by[1] = -0.12f * p; by[2] = way[1] * p;
+	if (placed)
+		for (k = 0; k < 4; k++)
+			m[4 * k + 3] += by[0] * sightOf[k] + by[1] * sightOf[4 + k] + by[2] * sightOf[8 + k];
+	else {
+		p = along(by, eye.f);
+		m[3] += along(by, eye.r) / breeze.x;
+		m[7] += along(by, eye.u) / breeze.y;
+		m[11] += now.a * p;
+		m[15] += p;
+	}
+	for (k = 0; k < 16; k++)
+		if (!(m[k] > -1e9f && m[k] < 1e9f))
+			return;
+	IDirect3DDevice9_SetVertexShaderConstantF(d, 3, m, 4);
+}
+
+/* Sets the other shader when leaves are to be drawn, or other numbers for that
+   of the game. The caller puts back what the game had, see leafBack. */
+static int leafDrawn(IDirect3DDevice9 *d, const Drawn *g)
+{
+	static int told, wholeWind;
+	int again = 0, placed, other = !now.onBack; /* another picture: what a lamp sees, or a mirror */
+	IDirect3DVertexShader9 *v;
+	const float *m = now.m, *n = windAt; /* strength, speed, flutter, gusts, direction */
+	float c[20], w[3], way[2], at[3], large[3], size, x, y, less;
+	u32 i, k, leaf = leafAt[0] ? leafAt[0] : leafAt[1] ? leafAt[1] : leafAt[2] ? leafAt[2] : leafAt[3];
+	if (!windN || off || now.rhw || !setVs)
+		return 0;
+	if (other) {
+		static int toldN;
+		if (!leaf || !(placed = placeKnown()))
+			return 0;
+		if (!toldN) {
+			toldN = 1;
+			say("wind: the shadows of the leaves move with them");
+		}
+		v = withWind(d, setVs);
+		goto moved;
+	}
+	if (now.flat || now.done)
+		return 0;
+	if (leafWasFrame != frames) {
+		leafWasFrame = frames;
+		leafWasN = 0;
+	}
+	if (!leaf && !leafWasN)
+		return 0;
+	for (i = 0; i < leafWasN; i++)
+		if (leafWas[i].vb == leafStream && leafWas[i].g.v == g->v && leafWas[i].g.a == g->a && leafWas[i].g.n == g->n && leafWas[i].g.b == g->b && leafWas[i].g.t == g->t) {
+			for (k = 0; k < 16 && leafWas[i].m[k] == m[k]; k++)
+				;
+			if (k == 16) {
+				leaf = leafWas[i].what;
+				again = 1;
+				break;
+			}
+		}
+	if (i == leafWasN) {
+		if (!leaf)
+			return 0;
+		if (leafWasN < sizeof leafWas / sizeof leafWas[0]) {
+			leafWas[leafWasN].vb = leafStream;
+			leafWas[leafWasN].what = leaf;
+			leafWas[leafWasN].g = *g;
+			memcpy(leafWas[leafWasN++].m, m, sizeof leafWas[0].m);
+		}
+	}
+	placed = placeKnown();
+	if (!placed)
+		lookEye();
+	if (!placed && (!eye.ok || !(now.x > 0))) {
+		static int blind;
+		if (!blind) {
+			blind = 1;
+			say("wind: leaves in view, but the camera is not known");
+		}
+		return 0;
+	}
+	/* each time it is drawn it has to be moved in the same way */
+	v = wholeWind || (i < leafWasN && again && leafWas[i].whole) ? NULL : withWind(d, setVs);
+	if (!v && !wholeWind && i < leafWasN && again && !leafWas[i].whole) {
+		wholeWind = 1;
+		say("wind: some of the lamps have a shader that cannot be changed, so all leaves move as a whole");
+	}
+	if (i < sizeof leafWas / sizeof leafWas[0] && !again)
+		leafWas[i].whole = !v;
+moved:
+	if (breeze.frame != frames + 1) {
+		LONGLONG t = ticks();
+		double dt = breeze.at ? (double)(t - breeze.at) * pace.each / 1000 : 0;
+		breeze.at = t;
+		breeze.frame = frames + 1;
+		breeze.t += (dt > 0.1 ? 0.1 : dt) * n[1];
+		if (breeze.t > 10000)
+			breeze.t -= 10000;
+		x = (float)breeze.t;
+		breeze.gust = 0.5f + 0.25f * sine(x * 0.61f) + 0.17f * sine(x * 1.37f + 1) + 0.08f * sine(x * 2.9f + 2);
+		breeze.gust = 1 + n[3] * (breeze.gust * 1.5f - 1);
+	}
+	if (!placed && breeze.seen != frames + 1) {
+		breeze.seen = frames + 1;
+		breeze.x = now.x; breeze.y = now.y;
+	}
+	size = placed ? 1 : along(m + 12, m + 12); /* how much larger it is than it was made, squared */
+	if (!(size > 1e-8f))
+		return 0;
+	for (k = 0; k < 3 && placed; k++)
+		if (!((large[k] = along(placeOf + 4 * k, placeOf + 4 * k)) > 1e-8f))
+			return 0;
+	way[0] = sine(n[4] * 0.0174533f); way[1] = sine(n[4] * 0.0174533f + 1.5707963f);
+	for (i = 0; i < 2; i++) { /* the wave that goes over all, and the leaves by themselves */
+		static const float quick[] = { 0.31f, 1.23f };
+		double p = breeze.t * quick[i];
+		w[0] = i ? 1.31f : way[0] * 0.15f; w[1] = i ? 0.77f : 0.03f; w[2] = i ? -1.07f : way[1] * 0.15f;
+		for (k = 0; k < 3; k++) {
+			at[k] = placed ? placeOf[12 + k] : eye.at[k] + eye.r[k] * m[3] * breeze.x + eye.u[k] * m[7] * breeze.y + eye.f[k] * m[15];
+			p -= (double)at[k] * w[k];
+		}
+		if (placed)
+			for (k = 0; k < 3; k++)
+				c[4 * i + k] = along(placeOf + 4 * k, w);
+		else
+			inThing(w, c + 4 * i);
+		for (k = 0; k < 3; k++)
+			c[4 * i + k] = -c[4 * i + k];
+		c[4 * i + 3] = (float)part1(p);
+	}
+	less = leaf == LOW ? 0.3f : 1;
+	if (!told) {
+		told = 1;
+		say("wind: leaves move%s", v ? "" : ", as a whole");
+	}
+	if (!v) {
+		swayAll(d, way, 0.07f * less * n[0] * breeze.gust, at, placed);
+		return 2;
+	}
+	x = 4 * 0.07f * less * n[0] * breeze.gust / size; y = 4 * 0.024f * (less < 1 ? 0.5f : 1) * n[0] * n[2] * (0.4f + 0.6f * breeze.gust) / size;
+	w[0] = way[0]; w[1] = -0.12f; w[2] = way[1];
+	for (k = 0; k < 3 && placed; k++)
+		c[8 + k] = along(placeOf + 4 * k, w) / large[k];
+	if (!placed)
+		inThing(w, c + 8);
+	w[0] = way[1] * 0.6f; w[1] = 1; w[2] = -way[0] * 0.6f;
+	for (k = 0; k < 3 && placed; k++)
+		c[12 + k] = along(placeOf + 4 * k, w) / large[k];
+	if (!placed)
+		inThing(w, c + 12);
+	for (k = 0; k < 3; k++) {
+		c[8 + k] *= x; c[12 + k] *= y;
+	}
+	c[11] = c[15] = 0;
+	c[16] = 2; c[17] = 1; c[18] = c[19] = 0;
+	IDirect3DDevice9_SetVertexShaderConstantF(d, LEAF_C, c, 5);
+	IDirect3DDevice9_SetVertexShader(d, v);
+	return 1;
+}
+static void leafBack(IDirect3DDevice9 *d, int how)
+{
+	if (how == 1)
+		IDirect3DDevice9_SetVertexShader(d, setVs);
+	else if (how)
+		IDirect3DDevice9_SetVertexShaderConstantF(d, 3, now.m, 4);
+}
+
+/* -------------------------------------------------- swarms of the mods */
+/* Butterflies and the like, around the heroes. A shader of a mod paints one
+   wing; where they fly and how the wings beat is worked out here. They are drawn
+   once the scene is complete and before the effects, with the depth of the
+   scene, so that they go behind things. */
+static u32 dice = 2463534242u;
+static float chance(void) /* from 0 to 1 */
+{
+	dice ^= dice << 13; dice ^= dice >> 17; dice ^= dice << 5;
+	return (float)(dice >> 8) / 16777216.0f;
+}
+static int menuOpen(int pass);
+static const char *zoneAt(u32 off, char *b);
+static int insideNow(void);
+
+/* where the heroes are; the function that once printed the place of the player knows their list */
+static u32 heroes(float (*to)[3])
+{
+	const unsigned char *f = inGame("?PrintPlayerPosition@@YAXXZ");
+	char *a, *h;
+	u32 i, k, n = 0;
+	if (!f || f[6] != 0x8b || f[7] != 0x0d || !peek(f + 8, &a, 4) || !peek(a, &a, 4) || !a)
+		return 0;
+	for (i = 0; i < 4; i++) {
+		float p[3], away = 0;
+		if (!peek(a + 0x90 + 12 * i, &h, 4) || !h || !peek(h + 0x44, &h, 4) || !h || !peek(h + 0x18, p, 12))
+			continue;
+		for (k = 0; k < 3; k++)
+			away += (p[k] - eye.at[k]) * (p[k] - eye.at[k]);
+		if (away < 1600) /* else they are somewhere else, or it is no place */
+			memcpy(to[n++], p, 12);
+	}
+	return n;
+}
+
+static void newAim(Fly *f, const float *n) /* seen from the hero, so that it goes along */
+{
+	float a = chance() * 6.2831853f, r = n[S_RADIUS] * (0.25f + 0.75f * root(chance()));
+	f->to[0] = sine(a) * r;
+	f->to[1] = n[S_LOW] + (n[S_HIGH] - n[S_LOW]) * chance();
+	f->to[2] = sine(a + 1.5707963f) * r;
+	f->next = 0.7f + 2.2f * chance();
+}
+
+static void flyOn(Fly *f, const float *n, const float *home, float dt, u32 kind, u32 kinds)
+{
+	float d[3], l, want, k, wild = n[S_FLUTTER];
+	u32 i;
+	for (l = 0, i = 0; i < 3; i++)
+		l += (f->at[i] - home[i]) * (f->at[i] - home[i]);
+	l = root(l);
+	if (!(l < n[S_RADIUS] * 2 + 14)) { /* new, or left behind: it comes from the edge */
+		newAim(f, n);
+		for (i = 0; i < 3; i++)
+			f->at[i] = home[i] + f->to[i] * (i == 1 ? 1 : 1.5f);
+		f->way[0] = chance() - 0.5f; f->way[1] = 0; f->way[2] = chance() - 0.5f;
+		f->seed = kinds ? ((float)(kind % kinds) + 0.02f + 0.96f * chance()) / (float)kinds : chance(); /* some of each */
+		f->beat = chance() * 6;
+		f->in = 0;
+		newAim(f, n);
+		l = 0;
+	}
+	f->in = f->in + dt > 1 ? 1 : f->in + dt;
+	if ((f->next -= dt) < 0)
+		newAim(f, n);
+	want = n[S_SPEED] * (0.75f + 0.5f * f->seed) + (l > n[S_RADIUS] * 1.3f ? (l - n[S_RADIUS] * 1.3f) * 2.6f : 0); /* who runs is caught up with */
+	want = want > 14 ? 14 : want;
+	for (l = 0, i = 0; i < 3; i++) {
+		d[i] = home[i] + f->to[i] - f->at[i];
+		l += d[i] * d[i];
+	}
+	l = root(l) + 0.001f;
+	if (l < 0.3f)
+		f->next = 0;
+	k = 3 * dt > 1 ? 1 : 3 * dt;
+	for (i = 0; i < 3; i++) {
+		f->way[i] += (d[i] / l * want - f->way[i]) * k + (chance() - 0.5f) * (6 + want) * wild * k * (i == 1 ? 1.2f : 1);
+		f->at[i] += f->way[i] * dt;
+	}
+	if ((f->rest -= dt) < -1.5f - 5 * f->seed) /* now and then they glide */
+		f->rest = 0.15f + 0.35f * chance();
+	f->beat += dt * n[S_FLAP] * 6.2831853f * (f->rest > 0 ? 0.12f : 0.85f + 0.3f * f->seed);
+	if (f->beat > 6283.1853f)
+		f->beat -= 6283.1853f;
+	f->at[1] += sine(f->beat) * dt * 0.35f * wild; /* each beat lifts them a little */
+	l = home[1] + (n[S_LOW] < 0.2f ? n[S_LOW] : 0.2f) - f->at[1];
+	if (l > 0)
+		f->at[1] += l * k; /* not into the ground */
+}
+
+typedef struct { float p[4], a[4], b[4]; } Corner;
+static u32 paper(Corner *c, const float *mid, const float *l, const float *w, float l0, float l1, float w0, float w1, float body, float side, const Fly *f, float seen)
+{
+	/* a piece from l0 to l1 along l, and from w0 to w1 along w */
+	static const BYTE order[6] = { 0, 1, 2, 2, 1, 3 };
+	Corner q[4];
+	float up[3], r[3], shade;
+	u32 i, k;
+	up[0] = l[1] * w[2] - l[2] * w[1]; up[1] = l[2] * w[0] - l[0] * w[2]; up[2] = l[0] * w[1] - l[1] * w[0];
+	shade = 0.72f + 0.28f * (up[1] < 0 ? -up[1] : up[1]) / root(along(up, up) + 1e-9f);
+	for (i = 0; i < 4; i++) {
+		float x = i & 1 ? w1 : w0, y = i & 2 ? l1 : l0;
+		for (k = 0; k < 3; k++)
+			r[k] = mid[k] + l[k] * y + w[k] * x - eye.at[k];
+		q[i].p[3] = along(r, eye.f);
+		if (!(q[i].p[3] > 0.15f && q[i].p[3] < 60))
+			return 0;
+		q[i].p[0] = along(r, eye.r) / now.x; q[i].p[1] = along(r, eye.u) / now.y;
+		q[i].p[2] = now.a * q[i].p[3] + now.b;
+		q[i].a[0] = i & 1; q[i].a[1] = i & 2 ? 1 : 0; q[i].a[2] = body; q[i].a[3] = f->seed;
+		q[i].b[0] = shade; q[i].b[1] = seen; q[i].b[2] = side; q[i].b[3] = 0;
+	}
+	for (i = 0; i < 6; i++)
+		c[i] = q[order[i]];
+	return 6;
+}
+
+static u32 flyDrawn(Corner *c, const Fly *f, const float *n, float shown, int body, int whole)
+{
+	float l[3], s[3], u[3], w[3], e[3], k, open, size = n[S_SIZE] / 100 * (0.8f + 0.4f * part1(f->seed * 7.13)), seen = shown * f->in;
+	u32 i, m = 0;
+	int side;
+	k = root(f->way[0] * f->way[0] + f->way[2] * f->way[2]);
+	if (k < 0.01f) {
+		l[0] = 0; l[2] = 1;
+	} else {
+		l[0] = f->way[0] / k; l[2] = f->way[2] / k;
+	}
+	s[0] = l[2]; s[1] = 0; s[2] = -l[0];
+	l[1] = (0.35f + 0.25f * sine(f->beat + 2)) * (n[S_FLUTTER] < 1 ? n[S_FLUTTER] : 1); /* the head a little higher */
+	k = root(along(l, l));
+	for (i = 0; i < 3; i++)
+		l[i] /= k;
+	u[0] = l[1] * s[2] - l[2] * s[1]; u[1] = l[2] * s[0] - l[0] * s[2]; u[2] = l[0] * s[1] - l[1] * s[0];
+	for (k = 0, i = 0; i < 3; i++) {
+		e[i] = eye.at[i] - f->at[i];
+		k += e[i] * e[i];
+	}
+	k = (root(k) - 0.4f) * 2; /* not into the eye */
+	seen *= k < 0 ? 0 : k > 1 ? 1 : k;
+	if (seen < 0.02f)
+		return 0;
+	open = n[S_RAISE] + n[S_SWING] * sine(f->beat);
+	for (side = -1; side <= 1; side += 2) {
+		for (i = 0; i < 3; i++)
+			w[i] = s[i] * (float)side * sine(open + 1.5707963f) + u[i] * sine(open);
+		m += paper(c + m, f->at, l, w, n[S_FRONT] * size, n[S_BACK] * size, body ? 0.02f * size : 0, size, 0, (float)side, f, seen);
+	}
+	if (!body && !whole) /* it is a part of the picture of the wings */
+		return m;
+	w[0] = l[1] * e[2] - l[2] * e[1]; w[1] = l[2] * e[0] - l[0] * e[2]; w[2] = l[0] * e[1] - l[1] * e[0]; /* it turns its side to the viewer */
+	k = root(along(w, w) + 1e-9f);
+	for (i = 0; i < 3; i++)
+		w[i] /= k;
+	if (whole) /* the middle of the picture; the right side of it is on the right, seen from above */
+		return m + paper(c + m, f->at, l, w, n[S_FRONT] * size, n[S_BACK] * size, 0.36f * size, -0.36f * size, 1, 0, f, seen);
+	return m + paper(c + m, f->at, l, w, 0.42f * size, -0.4f * size, -0.075f * size, 0.075f * size, 1, 0, f, seen);
+}
+
+static void swarmDraw(IDirect3DDevice9 *d)
+{
+	static Corner c[SWARM_MOST * 18];
+	static LONGLONG last;
+	static float clock;
+	IDirect3DSurface9 *back = NULL, *to = NULL;
+	D3DSURFACE_DESC b;
+	LONGLONG t = ticks();
+	float dt = last ? (float)((double)(t - last) * pace.each / 1000) : 0, home[4][3], k[4] = { 0 };
+	u32 i, j, n, h, m, kept = 0;
+	DWORD deepTest = D3DCMP_LESSEQUAL, bias = 0, slope = 0;
+	D3DVIEWPORT9 all = { 0, 0, 0, 0, 0, 1 };
+	int inside;
+	int dark = darkSky && frames - darkSky < 30, bright = !dark && brightSky && frames - brightSky < 30, dim;
+	char z[64];
+	last = t;
+	dt = dt > 0.1f ? 0.1f : dt < 0 ? 0 : dt;
+	lookEye();
+	if (!swarmVs || !eye.ok || !eye.side || !now.votes || !(now.x > 0) || (h = heroes(home)) == 0)
+		return;
+	if (menuOpen(0))
+		dt = 0;
+	clock += dt;
+	if (clock > 3600)
+		clock -= 3600;
+	zoneAt(12, z);
+	dim = lstrcmpiA(z, "shadow_world") == 0;
+	inside = insideNow(); /* the sky can be seen there through a window */
+	for (i = 0; i < swarmN; i++) {
+		const float *s = swarm[i].n;
+		int here = (s[S_INDOORS] >= 0.5f || (!inside && (dark || bright))) && (s[S_WORLD] < 0.5f || (dark || dim) == (s[S_WORLD] >= 1.5f));
+		float *shown = &swarm[i].shown;
+		if (*shown <= 0 && here)
+			for (j = 0; j < SWARM_MOST; j++)
+				flies[i][j].at[1] = 1e9f;
+		*shown += here ? dt * 0.7f : -dt * 0.7f;
+		*shown = *shown < 0 || (inside && !here) ? 0 : *shown > 1 ? 1 : *shown;
+		if (*shown <= 0)
+			continue;
+		n = s[S_COUNT] > SWARM_MOST ? SWARM_MOST : (u32)s[S_COUNT];
+		for (m = 0, j = 0; j < n; j++) {
+			flyOn(&flies[i][j], s, home[j % h], dt, j, swarm[i].kinds);
+			m += flyDrawn(c + m, &flies[i][j], s, *shown, !swarm[i].kinds, swarm[i].whole);
+		}
+		if (!m)
+			continue;
+		if (!swarm[i].told) {
+			swarm[i].told = 1;
+			say("swarm: %s, around %u heroes in %s", swarm[i].title, h, z);
+		}
+		if (!kept) {
+			if (FAILED(IDirect3DDevice9_GetBackBuffer(d, 0, 0, D3DBACKBUFFER_TYPE_MONO, &back)))
+				return;
+			IDirect3DSurface9_GetDesc(back, &b);
+			if (!targets(d, &b) || (to = surfaceOf(copy)) == NULL || FAILED(IDirect3DDevice9_StretchRect(d, back, NULL, to, NULL, D3DTEXF_NONE)) ||
+			    (!now.inScene && FAILED(IDirect3DDevice9_BeginScene(d))))
+				break;
+			kept = 1;
+			keep(d);
+			IDirect3DDevice9_GetRenderState(d, D3DRS_ZFUNC, &deepTest);
+			IDirect3DDevice9_GetRenderState(d, D3DRS_DEPTHBIAS, &bias);
+			IDirect3DDevice9_GetRenderState(d, D3DRS_SLOPESCALEDEPTHBIAS, &slope);
+			IDirect3DDevice9_SetRenderState(d, D3DRS_DEPTHBIAS, 0);
+			IDirect3DDevice9_SetRenderState(d, D3DRS_SLOPESCALEDEPTHBIAS, 0);
+			/* The game is about to draw its display, and has squeezed the depth for
+			   it, so that all of that is in front of the scene. */
+			all.Width = b.Width;
+			all.Height = b.Height;
+			IDirect3DDevice9_SetViewport(d, &all);
+			for (j = 0; j < PLAIN; j++)
+				IDirect3DDevice9_SetRenderState(d, plain[j][0], plain[j][1]);
+			IDirect3DDevice9_SetRenderState(d, D3DRS_ZENABLE, 1);
+			IDirect3DDevice9_SetRenderState(d, D3DRS_ZWRITEENABLE, 1);
+			IDirect3DDevice9_SetRenderState(d, D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
+			IDirect3DDevice9_SetRenderState(d, D3DRS_ALPHABLENDENABLE, 1);
+			for (j = 0; j < SAMPLER; j++)
+				IDirect3DDevice9_SetSamplerState(d, 0, samplerStates[j], j < 2 ? D3DTADDRESS_CLAMP : j < 4 ? D3DTEXF_LINEAR : 0);
+			IDirect3DDevice9_SetFVF(d, D3DFVF_XYZW | D3DFVF_TEX2 | D3DFVF_TEXCOORDSIZE4(0) | D3DFVF_TEXCOORDSIZE4(1));
+			IDirect3DDevice9_SetVertexShader(d, swarmVs);
+			IDirect3DDevice9_SetTexture(d, 0, (IDirect3DBaseTexture9 *)copy);
+			k[0] = clock; k[1] = (float)b.Width; k[2] = (float)b.Height;
+			for (j = 0; j < SAMPLER; j++)
+				IDirect3DDevice9_SetSamplerState(d, 1, samplerStates[j], j < 2 ? D3DTADDRESS_CLAMP : j < 5 ? D3DTEXF_LINEAR : 0);
+		}
+		k[3] = swarm[i].whole ? -(float)swarm[i].kinds : (float)swarm[i].kinds;
+		IDirect3DDevice9_SetPixelShaderConstantF(d, 0, k, 1);
+		IDirect3DDevice9_SetTexture(d, 1, (IDirect3DBaseTexture9 *)swarm[i].wings);
+		IDirect3DDevice9_SetPixelShader(d, swarm[i].paint);
+		IDirect3DDevice9_DrawPrimitiveUP(d, D3DPT_TRIANGLELIST, m / 3, c, sizeof c[0]);
+	}
+	if (kept) {
+		IDirect3DDevice9_SetTexture(d, 0, NULL);
+		IDirect3DDevice9_SetTexture(d, 1, NULL);
+		IDirect3DDevice9_SetRenderState(d, D3DRS_ZFUNC, deepTest);
+		IDirect3DDevice9_SetRenderState(d, D3DRS_DEPTHBIAS, bias);
+		IDirect3DDevice9_SetRenderState(d, D3DRS_SLOPESCALEDEPTHBIAS, slope);
+		putBack(d);
+		if (!now.inScene)
+			IDirect3DDevice9_EndScene(d);
+	}
+	if (to)
+		IDirect3DSurface9_Release(to);
+	if (back)
+		IDirect3DSurface9_Release(back);
+}
+
 #define SCENE 20 /* with fewer 3D draws it is a menu or a loading screen */
 
-static void sceneDone(IDirect3DDevice9 *d)
+static void sceneDone(IDirect3DDevice9 *d, int late) /* late: all of the picture is drawn, with the display */
 {
 	now.done = 1;
+	if (swarmN && !late && now.deep >= SCENE && !off)
+		swarmDraw(d);
 	if ((sceneN || lightN) && depthTex && now.votes && now.deep >= SCENE && !off && !broken) {
 		static int told;
 		if (!told) {
@@ -1543,6 +2389,8 @@ static void sceneDone(IDirect3DDevice9 *d)
 			paceAdd(t);
 		}
 	}
+	if (!late && now.deep >= SCENE && trailOn())
+		trailDraw(d);
 }
 
 /* Before everything the game draws. The menus begin where 3D things are
@@ -1560,7 +2408,7 @@ static void beforeDraw(IDirect3DDevice9 *d)
 		if (now.gap < GAPS)
 			atGap[now.gap] = now.deep;
 		if (now.gap == useGap && !now.done)
-			sceneDone(d);
+			sceneDone(d, 0);
 		now.gap++;
 	}
 	now.last = flat ? 2 : 1;
@@ -1578,7 +2426,7 @@ static void beforeClear(IDirect3DDevice9 *d, DWORD n, DWORD what)
 		now.done = now.votes = now.sized = now.upVotes = 0;
 		now.deep = now.gap = now.last = 0;
 	} else if ((what & D3DCLEAR_ZBUFFER) && !now.done && now.deep >= SCENE && now.deep * 10 >= now.before * 9)
-		sceneDone(d);
+		sceneDone(d, 0);
 }
 
 
@@ -2267,7 +3115,8 @@ static void beforeShow(IDirect3DDevice9 *d)
 	if (IDirect3DDevice9_TestCooperativeLevel(d) != D3D_OK)
 		return;
 	if (!now.done)
-		sceneDone(d);
+		sceneDone(d, 1);
+	trailLook(d);
 	useGap = GAPS;
 	for (i = 0; i < now.gap && i < GAPS; i++)
 		if (now.deep >= SCENE && (now.deep - atGap[i]) * 10 <= now.deep) {
@@ -2327,6 +3176,16 @@ static const char *zoneAt(u32 off, char *b)
 		;
 	b[i] = 0;
 	return b;
+}
+
+/* Is the level a house or another place inside? The game marks those itself, see
+   what it offers as IsInInterior. */
+static int insideNow(void)
+{
+	void *(__cdecl *world)(void) = inGame("?GetWorld@@YAPAVCWorld@@XZ");
+	void *w = world ? world() : NULL;
+	u32 marks = 0;
+	return w && peek((char *)w + 12, &w, 4) && w && peek((char *)w + 80, &marks, 4) && marks & 2;
 }
 
 /* where the player stands; the function that once printed it knows */
@@ -2531,8 +3390,10 @@ static void debugKeys(void)
    come after the scene. The game says whether they are what it shows now, and
    not a menu or a talk. Every corner of the picture is a place of its own, that
    grows or shrinks towards the corner; what is between stays. */
+typedef struct { float x0, y0, x1, y1; } Box;
 static float hudSize = 1;
-static int hudKey, hudGone, hudNow, hudDown;
+static int hudKey, hudGone, hudNow, hudDown, quickOpen;
+static int hudPass; /* the picture goes dark or comes back, or the game loads the next place */
 
 typedef struct { Drawn g; const void *v, *i; UINT z; D3DFORMAT f; } Any; /* v: the points come along with the call */
 
@@ -2574,7 +3435,7 @@ static void hudRead(void)
 /* The menu of the Esc key, with the question whether to quit, or anything else
    that stops the game. It is drawn over the display, so all of it has to keep
    its size. */
-static int menuOpen(void)
+static int menuOpen(int pass)
 {
 	static const char *const ask[] = { "?MainMenuActive@@YA_NXZ", "?FrontEndGetActive@@YA_NXZ" };
 	void *(__cdecl *speed)(void) = inGame("?GetGameSpeed@@YAPAVCGameSpeed@@XZ");
@@ -2586,21 +3447,35 @@ static int menuOpen(void)
 		if (f && f())
 			return 1;
 	}
-	return speed && (p = speed()) != NULL && peek(p + 0x28, &stopped, 1) && stopped;
+	return !pass && speed && (p = speed()) != NULL && peek(p + 0x28, &stopped, 1) && stopped;
 }
+
+/* Two things the game keeps to itself: whether it turns the disc of its loading
+   sign, and whether a loading picture is up. The functions that put an end to
+   them begin with setting them, which says where they are. */
+static int flagSet(const char *end, u32 at, u32 code, u32 mask, u32 len)
+{
+	const char *f = inGame(end);
+	unsigned char set = 0;
+	u32 c = 0, where = 0;
+	return f && peek(f + at, &c, 4) && (c & mask) == code && peek(f + at + len, &where, 4) && peek((void *)(UINT_PTR)where, &set, 1) && set;
+}
+static int loadSign(void) { return flagSet("?ClearLoadingIcon@@YAXXZ", 10, 0xa2, 0xff, 1); }
+static int loadPicture(void) { return flagSet("?RemoveLoadingScreen@@YAXXZ", 1, 0x05c6, 0xffff, 2); }
 
 static void hudLook(DWORD tick)
 {
 	static DWORD look;
 	void *(__cdecl *scene)(void), *(__cdecl *fader)(void);
+	unsigned char (__cdecl *quick)(void);
 	char *p;
 	float dark = 0;
-	int state = 0;
+	int state = 0, pass, was = hudPass;
 	if (frames == 1 || (int)(tick - look) >= 0) {
 		look = tick + 1000;
 		hudRead();
 	}
-	hudNow = 0;
+	hudNow = hudPass = 0;
 	if (!hudOn)
 		return;
 	if (hudKey && pressed(hudKey, &hudDown)) {
@@ -2609,19 +3484,34 @@ static void hudLook(DWORD tick)
 	}
 	scene = inGame("?GetUIScene@@YAPAVCUIScene@@XZ");
 	fader = inGame("?GetScreenFader@@YAPAVCScreenFader@@XZ");
-	if (!scene || !(p = scene()) || !peek(p + 0x174, &p, 4) || !p || !peek(p + 0xb8, &state, 4) || state != 1)
+	pass = (fader && (p = fader()) != NULL && peek(p + 0x78, &dark, 4) && dark > 0.001f) | loadSign() << 1;
+	if (!scene || !(p = scene()) || !peek(p + 0x174, &p, 4) || !p || !peek(p + 0xb8, &state, 4))
 		return;
-	if (fader && (p = fader()) != NULL && peek(p + 0x78, &dark, 4) && dark > 0.001f)
-		return; /* the picture is going dark or coming back, with a flat thing over all of it */
-	if (menuOpen())
+	if (pass && !was) {
+		static int told;
+		if (told++ < 3)
+			say("display: on the way to another place (%d, %d, %d)", pass, state, loadPicture());
+	}
+	hudPass = pass;
+	if (state != 1 || menuOpen(pass) || (pass && loadPicture()))
+		return;
+	quick = inGame("?QuickMenuIsActive@@YA_NXZ");
+	quickOpen = quick && quick();
+	if (quickOpen && !hudGone && hudSize > 1)
 		return;
 	hudNow = 1;
 }
 
+/* The quick menu lies over the corners at the left and the middle, so it has to
+   stay in one piece: its list, and what is said below about the chosen thing.
+   The game puts it at the same part of every picture. It shrinks towards the
+   middle of the left side. There is no room for a larger one beside the heroes,
+   so while it is open a large display has its own size. */
+static const Box quickAt[2] = { { 0, 0.09f, 0.506f, 0.726f }, { 0, 0.726f, 0.683f, 0.93f } };
+
 /* Boxes with text that are wider than the middle: what a sign says, or the name
    of an area. They lie across the borders between the middle and the corners, so
    they are looked for, and all that is within them keeps its size and place. */
-typedef struct { float x0, y0, x1, y1; } Box;
 static Box boxes[256], panels[4];
 static u32 boxesN, panelsN;
 
@@ -2703,7 +3593,7 @@ static int whole(IDirect3DDevice9 *d, const Any *a, const float *by)
 	const char *v = a->v, *x = a->i;
 	void *lv = NULL, *lx = NULL;
 	float lo[2] = { 9, 9 }, hi[2] = { -9, -9 };
-	int wide = a->v ? a->f == D3DFMT_INDEX32 : 0;
+	int wide = a->v ? a->f == D3DFMT_INDEX32 : 0, seen = 0;
 	if (n > 2000 || a->g.t < D3DPT_TRIANGLELIST)
 		return 0;
 	if (!v) {
@@ -2717,6 +3607,7 @@ static int whole(IDirect3DDevice9 *d, const Any *a, const float *by)
 			x = (char *)lx + a->g.a * (wide ? 4 : 2);
 		}
 	}
+	seen = 1;
 	for (i = 0; i < n; i++) {
 		float l[2] = { 9, 9 }, h[2] = { -9, -9 };
 		for (q = 0; q < 3; q++) {
@@ -2748,6 +3639,8 @@ end:
 	if (ib) IDirect3DIndexBuffer9_Release(ib);
 	if (lv) IDirect3DVertexBuffer9_Unlock(vb);
 	if (vb) IDirect3DVertexBuffer9_Release(vb);
+	if (!seen) /* rather nothing resized than a cover with holes */
+		return n <= 2 && hudPass;
 	return n <= 2 && lo[0] < -0.97f && lo[1] < -0.97f && hi[0] > 0.97f && hi[1] > 0.97f;
 }
 
@@ -2822,6 +3715,18 @@ static void parts(IDirect3DDevice9 *d, const Any *a, Box b, const Box *hole, u32
 	part(d, a, ax + s * (b.x0 - ax), ay + s * (b.y0 - ay), ax + s * (b.x1 - ax), ay + s * (b.y1 - ay));
 }
 
+static void quickDraw(IDirect3DDevice9 *d, const Any *a, D3DVIEWPORT9 w, float s)
+{
+	u32 i;
+	w.Width = (DWORD)(screenW * s + 0.5f);
+	w.Height = (DWORD)(screenH * s + 0.5f);
+	w.X = 0;
+	w.Y = (screenH - w.Height) / 2;
+	IDirect3DDevice9_SetViewport(d, &w);
+	for (i = 0; i < 2; i++)
+		parts(d, a, quickAt[i], NULL, 0, s, 0, 0.5f);
+}
+
 /* in place of a draw; 0 when it is to be drawn as always */
 static int hudDrawn(IDirect3DDevice9 *d, const Any *a, HRESULT *r)
 {
@@ -2829,21 +3734,27 @@ static int hudDrawn(IDirect3DDevice9 *d, const Any *a, HRESULT *r)
 	static const float one[16] = { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 };
 	float s = hudSize, l, h, m[16];
 	int k, placed = placedNow();
-	u32 i;
+	u32 i, n = 0, first;
 	const float *by = placed ? one : now.m;
 	IDirect3DVertexShader9 *move = NULL;
 	D3DVIEWPORT9 v, w;
-	Box held[7]; /* what keeps its place: the middle, its sides, and boxes with text */
-	if (!hudNow || (!hudGone && s == 1) || !now.onBack || !now.done || !(now.flat || now.rhw) || (now.before < SCENE && now.deep < SCENE))
+	Box held[9]; /* the quick menu, then what keeps its place: the middle, its sides, and boxes with text */
+	if (!hudNow || (!hudGone && s == 1) || !now.onBack || !(now.flat || now.rhw))
+		return 0;
+	if (hudPass ? !now.done && now.before >= SCENE && now.deep : !now.done || (now.before < SCENE && now.deep < SCENE)) /* on the way there may be no scene, and the display is there all the same */
 		return 0;
 	if (hudGone) {
 		*r = D3D_OK;
 		if (now.rhw)
-			return 1;
+			return !hudPass;
 		if (whole(d, a, by))
 			return 0;
-		if (panelsN) { /* what a sign says is not a part of the display */
+		if (panelsN || quickOpen) { /* what a sign says is not a part of the display, nor is a menu */
 			IDirect3DDevice9_SetRenderState(d, D3DRS_SCISSORTESTENABLE, 1);
+			if (quickOpen && screenW && screenH && SUCCEEDED(IDirect3DDevice9_GetViewport(d, &v)) && !v.X && !v.Y && v.Width == screenW && v.Height == screenH) {
+				quickDraw(d, a, v, s < 1 ? s : 1);
+				IDirect3DDevice9_SetViewport(d, &v);
+			}
 			for (i = 0; i < panelsN; i++)
 				parts(d, a, panels[i], panels, i, 1, 0, 0);
 			IDirect3DDevice9_SetRenderState(d, D3DRS_SCISSORTESTENABLE, 0);
@@ -2863,13 +3774,19 @@ static int hudDrawn(IDirect3DDevice9 *d, const Any *a, HRESULT *r)
 	if (s > 1 && placed && !(move = mover(d)))
 		return 0;
 	bands(&l, &h);
-	held[0].x0 = l; held[0].y0 = 0; held[0].x1 = h; held[0].y1 = 1;
-	held[1].x0 = 0; held[1].y0 = top; held[1].x1 = l; held[1].y1 = low;
-	held[2].x0 = h; held[2].y0 = top; held[2].x1 = 1; held[2].y1 = low;
-	memcpy(held + 3, panels, panelsN * sizeof panels[0]);
+	if (quickOpen) {
+		held[n++] = quickAt[0];
+		held[n++] = quickAt[1];
+	}
+	first = n;
+	held[n].x0 = l; held[n].y0 = 0; held[n].x1 = h; held[n++].y1 = 1;
+	held[n].x0 = 0; held[n].y0 = top; held[n].x1 = l; held[n++].y1 = low;
+	held[n].x0 = h; held[n].y0 = top; held[n].x1 = 1; held[n++].y1 = low;
+	memcpy(held + n, panels, panelsN * sizeof panels[0]);
+	n += panelsN;
 	IDirect3DDevice9_SetRenderState(d, D3DRS_SCISSORTESTENABLE, 1);
-	*r = part(d, a, l, 0, h, 1);
-	for (i = 1; i < 3 + panelsN; i++)
+	*r = D3D_OK;
+	for (i = first; i < n; i++)
 		parts(d, a, held[i], held, i, 1, 0, 0);
 	for (i = 0; i < 4; i++) {
 		float ax = i & 1 ? 1 : -1, ay = i & 2 ? -1 : 1; /* the corner */
@@ -2891,8 +3808,10 @@ static int hudDrawn(IDirect3DDevice9 *d, const Any *a, HRESULT *r)
 				IDirect3DDevice9_SetVertexShader(d, move);
 			IDirect3DDevice9_SetVertexShaderConstantF(d, 3, m, 4);
 		}
-		parts(d, a, b, panels, panelsN, s, i & 1 ? 1 : 0, i & 2 ? 1 : 0);
+		parts(d, a, b, held, n, s, i & 1 ? 1 : 0, i & 2 ? 1 : 0);
 	}
+	if (first)
+		quickDraw(d, a, v, s);
 	if (s < 1)
 		IDirect3DDevice9_SetViewport(d, &v);
 	else
@@ -3088,14 +4007,14 @@ static HRESULT WINAPI devDecl(Stand *s, IDirect3DVertexDeclaration9 *v)
 static HRESULT WINAPI devStream(Stand *s, UINT n, IDirect3DVertexBuffer9 *b, UINT at, UINT size)
 {
 	if (!n)
-		streams++;
+		streams++, leafStream = (u32)(UINT_PTR)b + at * 31;
 	return IDirect3DDevice9_SetStreamSource(DEV(s), n, b, at, size);
 }
 static HRESULT WINAPI devPrim(Stand *s, D3DPRIMITIVETYPE t, UINT a, UINT n)
 {
 	Drawn g = { 0, t, 0, 0, 0, a, n };
 	HRESULT r;
-	int quiet;
+	int quiet, windy;
 	beforeDraw(DEV(s));
 	if (hudNow) {
 		Any a = { .g = g };
@@ -3104,8 +4023,10 @@ static HRESULT WINAPI devPrim(Stand *s, D3DPRIMITIVETYPE t, UINT a, UINT n)
 	}
 	quiet = skyDrawn(DEV(s), &g);
 	shineDrawn(DEV(s), &g);
+	windy = leafDrawn(DEV(s), &g);
 	if (!waterDrawn(DEV(s), &g, &r))
 		r = IDirect3DDevice9_DrawPrimitive(DEV(s), t, a, n);
+	leafBack(DEV(s), windy);
 	if (quiet)
 		IDirect3DDevice9_SetRenderState(DEV(s), D3DRS_ZWRITEENABLE, 1);
 	return r;
@@ -3114,7 +4035,7 @@ static HRESULT WINAPI devIndexed(Stand *s, D3DPRIMITIVETYPE t, INT b, UINT m, UI
 {
 	Drawn g = { 1, t, b, m, v, a, n };
 	HRESULT r;
-	int quiet;
+	int quiet, windy;
 	beforeDraw(DEV(s));
 	if (hudNow) {
 		Any a = { .g = g };
@@ -3123,8 +4044,10 @@ static HRESULT WINAPI devIndexed(Stand *s, D3DPRIMITIVETYPE t, INT b, UINT m, UI
 	}
 	quiet = skyDrawn(DEV(s), &g);
 	shineDrawn(DEV(s), &g);
+	windy = leafDrawn(DEV(s), &g);
 	if (!waterDrawn(DEV(s), &g, &r))
 		r = IDirect3DDevice9_DrawIndexedPrimitive(DEV(s), t, b, m, v, a, n);
+	leafBack(DEV(s), windy);
 	if (quiet)
 		IDirect3DDevice9_SetRenderState(DEV(s), D3DRS_ZWRITEENABLE, 1);
 	return r;
@@ -3142,6 +4065,13 @@ static HRESULT WINAPI devMakeVs(Stand *s, const DWORD *code, IDirect3DVertexShad
 			if (shineVs[i].with)
 				IDirect3DVertexShader9_Release(shineVs[i].with);
 			shineVs[i] = shineVs[--shineVsN];
+			break;
+		}
+	for (i = 0; i < windVsN; i++)
+		if (windVs[i].old == *out) {
+			if (windVs[i].with)
+				IDirect3DVertexShader9_Release(windVs[i].with);
+			windVs[i] = windVs[--windVsN];
 			break;
 		}
 	for (i = 0; i < placedVsN; i++)
@@ -3195,15 +4125,27 @@ static HRESULT WINAPI devPrimUP(Stand *s, D3DPRIMITIVETYPE t, UINT n, const void
 {
 	Any a = { { 0, t, 0, 0, 0, 0, n }, v, NULL, z, 0 };
 	HRESULT r;
+	int windy;
 	beforeDraw(DEV(s));
-	return hudNow && v && hudDrawn(DEV(s), &a, &r) ? r : IDirect3DDevice9_DrawPrimitiveUP(DEV(s), t, n, v, z);
+	if (hudNow && v && hudDrawn(DEV(s), &a, &r))
+		return r;
+	windy = leafDrawn(DEV(s), &a.g);
+	r = IDirect3DDevice9_DrawPrimitiveUP(DEV(s), t, n, v, z);
+	leafBack(DEV(s), windy);
+	return r;
 }
 static HRESULT WINAPI devIndexedUP(Stand *s, D3DPRIMITIVETYPE t, UINT m, UINT v, UINT n, const void *i, D3DFORMAT f, const void *d, UINT z)
 {
 	Any a = { { 1, t, 0, m, v, 0, n }, d, i, z, f };
 	HRESULT r;
+	int windy;
 	beforeDraw(DEV(s));
-	return hudNow && d && hudDrawn(DEV(s), &a, &r) ? r : IDirect3DDevice9_DrawIndexedPrimitiveUP(DEV(s), t, m, v, n, i, f, d, z);
+	if (hudNow && d && hudDrawn(DEV(s), &a, &r))
+		return r;
+	windy = leafDrawn(DEV(s), &a.g);
+	r = IDirect3DDevice9_DrawIndexedPrimitiveUP(DEV(s), t, m, v, n, i, f, d, z);
+	leafBack(DEV(s), windy);
+	return r;
 }
 static HRESULT WINAPI devGetD3D(Stand *s, void **out)
 {
@@ -3308,8 +4250,14 @@ static HRESULT WINAPI devSetTexture(Stand *s, DWORD stage, IDirect3DBaseTexture9
 	if (t)
 		t = swap(DEV(s), t, &part);
 	if (stage < 4) {
+		if (part & SKY_DARK)
+			darkSky = frames;
+		if (part & SKY_BRIGHT)
+			brightSky = frames;
+		part &= 0xff;
 		skyAt[stage] = part >= SHINE ? SKY_NONE : part;
 		shineAt[stage] = part == SHINE;
+		leafAt[stage] = part == LEAF || part == LOW ? part : 0;
 	}
 	return IDirect3DDevice9_SetTexture(DEV(s), stage, t);
 }
@@ -3400,7 +4348,7 @@ API IDirect3D9 *WINAPI Direct3DCreate9(UINT v)
 			sky = (Known *)(b + 8);
 			skyN = ((u32 *)b)[1];
 		}
-		say("Hexam Editor runtime 30, %u textures to replace", knownN);
+		say("Hexam Editor runtime 43, %u textures to replace", knownN);
 		exe = GetModuleHandleA(NULL);
 		if ((b = readAll("debug.txt", NULL)) != NULL) {
 			debugOn = 1;

@@ -9,7 +9,7 @@
 </head>
 <body>
 <nav id="rail" aria-label="Main">
-  <div class="mark"><img class="day" src="h.png" alt=""><img class="night" src="icon.png" alt=""><span>Hexam Editor</span></div>
+  <div class="mark"><img class="day" src="h.png" alt=""><img class="night" src="icon.png" alt=""><span>Hexam Editor<small id="version"></small></span></div>
   <button data-page="data">Game data</button>
   <button data-page="mods">Mods <b id="modCount"></b></button>
   <button data-page="scripts">Scripts</button>
@@ -32,5 +32,8 @@
 </div>
 <div id="toasts" role="status" aria-live="polite"></div>
 <script src="app.js"></script>
+<script src="anim.js"></script>
+<script src="model.js"></script>
+<script src="ai.js"></script>
 </body>
 </html>

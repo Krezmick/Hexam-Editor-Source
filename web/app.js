@@ -41,6 +41,7 @@ async function refresh() {
   const r = await fetch("/api/state");
   if (r.status === 403) throw new Error((await r.text()).trim());
   S = await r.json();
+  $("#version").textContent = "Version " + S.version;
   const ready = !!S.dir;
   $("#bar").style.visibility = ready ? "" : "hidden";
   document.querySelectorAll("#rail [data-page]").forEach(b => { b.disabled = !ready; ready && b.dataset.page === page ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); });
@@ -184,7 +185,7 @@ function othersBox(redo) {
 }
 
 /* --------------------------------------------------------- game data */
-const TABS = [["items", "Items"], ["enemies", "Enemies"], ["attacks", "Attacks"], ["loot", "Drops and chests"], ["characters", "Heroes"], ["levels", "Level-ups"], ["abilities", "Abilities"], ["combat", "Combat rules"], ["level", "Maps"], ["text", "Text"], ["texture", "Textures"], ["sound", "Sounds"], ["xml", "XML files"], ["files", "All files"]];
+const TABS = [["items", "Items"], ["enemies", "Enemies"], ["ai", "Behaviour"], ["attacks", "Attacks"], ["loot", "Drops and chests"], ["characters", "Heroes"], ["levels", "Level-ups"], ["abilities", "Abilities"], ["combat", "Combat rules"], ["level", "Maps"], ["text", "Text"], ["texture", "Textures"], ["model", "Models"], ["anim", "Animations"], ["sound", "Sounds"], ["xml", "XML files"], ["files", "All files"]];
 let q = "";
 const place = {}; // the open folder of each tab
 /* the way to the open folder, and the folders in it */
@@ -196,7 +197,7 @@ function dataPage() {
   const body = el("div");
   const tabs = el("div.tabs", { role: "tablist" }, TABS.map(([id, n]) => el("button", { role: "tab", "aria-selected": String(id === tab), onclick: () => { tab = id; q = ""; dataPage(); } }, n)));
   $("#page").replaceChildren(tabs, body);
-  const run = { text: textTab, texture: filesTab, sound: soundTab, files: filesTab, xml: filesTab, level: filesTab, combat: combatTab }[tab] || tableTab;
+  const run = { text: textTab, texture: filesTab, sound: soundTab, anim: animTab, model: modelTab, ai: aiTab, files: filesTab, xml: filesTab, level: filesTab, combat: combatTab }[tab] || tableTab;
   run(body).catch(e => { // stays on the page, a passing message would leave it empty
     body.replaceChildren(el("div.report.bad", {}, el("h3", {}, "This page cannot be shown"), el("p", {}, e.message)));
   });
@@ -380,11 +381,16 @@ async function filesTab(body) {
   const split = el("div.split"), list = el("div.list.scroll"), n = el("span.note"), way = el("div"), here = tab;
   let inUse = false; // the list of textures seen in the game is open
   const rowOf = (f, extra) => el("button.file" + tint(f.changed, has(f.mods)), { onclick: guard(async () => {
-      if (f.kind === "data") await details(split, f.name, "", f.name);
+      if (f.kind === "data") { await details(split, f.name, "", f.name); split.querySelector("aside > header").after(saving(f)); }
       else if (f.kind === "texture") texture(split, f.name, () => inUse || load(), f.mods);
       else if (f.kind === "xml") await xmlFile(split, f.name, () => load());
       else if (f.kind === "text") { tab = "text"; q = ""; dataPage(); }
-      else toast("This kind of file can be carried in a mod, but not edited here.");
+      else {
+        split.querySelector("aside")?.remove(); split.classList.add("open"); split.classList.remove("wide");
+        split.append(el("aside", { "aria-label": f.name }, el("header", {}, el("div", {}, el("h2", {}, f.name), el("small", {}, size(f.size))),
+          el("button.plain", { onclick: () => { split.querySelector("aside").remove(); split.classList.remove("open"); } }, "Close")), saving(f),
+          el("p.note", { style: "padding:0 14px 14px" }, "This kind of file can be carried in a mod, but not edited here.")));
+      }
     }) }, el("span", {}, f.name), f.changed && el("span.dot", {}, "changed"), byMods(f.mods), el("span.note", {}, { data: "values", texture: "texture", text: "text", xml: "XML", other: "" }[f.kind]), el("span.note", {}, size(f.size)), extra);
   const root = { level: "Maps", texture: "Textures", xml: "XML files", files: "All files" }[here];
   const go = guard(async p => { inUse = false; place[here] = p; q = ""; find.value = ""; await load(); list.scrollTop = 0; });
@@ -409,6 +415,12 @@ async function filesTab(body) {
   body.replaceChildren(el("div.tools", {}, find, ...(seen ? [seen] : []), ...key.parts, n), way, split);
   split.append(list);
   await load();
+}
+/* a file as the game has it, without the changes of mods */
+function saving(f) {
+  const src = "/api/original?name=" + encodeURIComponent(f.name);
+  return el("div.pair.wrap", { style: "padding:12px 14px" }, el("a.btn", { href: src, download: "" }, "Save original file"),
+    /\.ani$/i.test(f.name) && el("a.btn", { href: src + "&set=1", download: "" }, "Save with its animations"));
 }
 function texture(split, name, changed, mods) {
   split.querySelector("aside")?.remove();
@@ -1088,7 +1100,8 @@ async function shadersPage() {
     right.append(el("div.tools", {}, name, saved, el("button.link.danger", { style: "margin-left:auto", onclick: guard(async () => { clearTimeout(t); await call("dropShader", { Name: last }); toast(last + " removed from your mod"); await again(""); }) }, "Remove")),
       knobs, src, el("p.note", {}, "This is HLSL for shader model 3. A number followed by // 0 to 1 gets a slider. Shaders run from top to bottom of the list, then those of later mods."),
       cur.water && D.mine.filter(s => s.water).at(-1) !== cur ? el("div.report.warn", {}, el("p", {}, `Only one water shader runs, the last in the list. That is ${D.mine.filter(s => s.water).at(-1).title}, so this one rests.`)) : "",
-      cur.depth ? el("p.note", {}, "This one reads the depth of the scene and runs before menus are drawn. The first time, press Apply to game and start the game again. The game's own anti-aliasing is off while it is in use, so add Smooth edges if you miss it.") : "");
+      cur.depth ? el("p.note", {}, "This one reads the depth of the scene and runs before menus are drawn. The first time, press Apply to game and start the game again. The game's own anti-aliasing is off while it is in use, so add Smooth edges if you miss it.") : "",
+      cur.world ? el("p.note", {}, "This one works on things in the game and not on the picture. The first time, press Apply to game and start the game again. After that the sliders work while the game runs.") : "");
   } else right.append(el("p.note", {}, "Shaders run over the finished picture, menus included: colours, sharper detail, comic outlines or something of your own. Bloom, Ambient occlusion and God rays use the depth of the scene and leave menus as they are. They are part of your mod, so you can share them."));
 
   const on = el("input", { type: "checkbox", checked: D.runtime.on, onchange: guard(async () => { await call("runtime", { On: on.checked }); toast("Press Apply to game to put this into effect"); await again(); }) });

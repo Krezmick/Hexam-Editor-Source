@@ -30,6 +30,7 @@ a { color: var(--teal) }
 
 #rail { background: var(--dusk); color: var(--duskText); display: flex; flex-direction: column; padding: 18px 0 14px }
 #rail .mark { display: flex; align-items: center; gap: 10px; padding: 0 16px 22px; font: 600 18px var(--head); color: #fff; white-space: nowrap }
+#rail .mark small { display: block; margin-top: 3px; font: 400 12px var(--body); color: var(--duskText) }
 #rail .mark img { width: 38px; height: 38px; margin: -4px 0; flex: none }
 #rail .mark .night, html.dark #rail .mark .day { display: none }
 html.dark #rail .mark .night { display: block }
@@ -318,3 +319,64 @@ aside.xml > .stack { padding: 12px 14px }
 aside.xml .code .nums, aside.xml .code textarea.src { height: calc(100vh - 420px); min-height: 260px }
 aside.xml pre.report { max-height: 40vh; overflow: auto }
 @media (max-width: 900px) { .split.open.wide { grid-template-columns: 1fr } }
+
+.stageSplit { grid-template-columns: minmax(220px, 320px) minmax(0, 1fr) }
+.stageBox { border: 1px solid var(--line); background: var(--sheet); padding: 12px 14px; max-height: calc(100vh - 190px); overflow: auto; min-height: 420px }
+.stageBox > header { display: flex; justify-content: space-between; align-items: start; gap: 12px; margin-bottom: 8px }
+.stageBox > header small { color: var(--soft); overflow-wrap: anywhere }
+.stageBox > header select { max-width: 260px }
+.stageBox h3 { margin: 12px 0 4px }
+.stageBox .tools { margin: 10px 0 0 }
+.stage { position: relative; height: max(260px, calc(100vh - 430px)); background: var(--day); border: 1px solid var(--line2) }
+.stage canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none }
+.stage canvas:active { cursor: grabbing }
+.stage canvas[hidden] { display: none }
+.stage p { position: absolute; inset: 20px; pointer-events: none }
+.line { position: relative; padding-top: 12px }
+.line input { width: 100%; display: block; margin: 0 }
+.marks { position: absolute; left: 3px; right: 3px; top: 2px; height: 12px; pointer-events: none }
+.marks button { position: absolute; width: 5px; height: 12px; margin-left: -2.5px; padding: 0; border: 0; border-radius: 0; background: var(--gold); pointer-events: auto }
+.marks .snd { background: var(--other) } .marks .foot { background: var(--soft) }
+.clock { font-variant-numeric: tabular-nums; min-width: 120px }
+.events button { display: flex; gap: 12px; text-decoration: none; color: var(--ink) }
+.events button:hover { text-decoration: underline }
+.events span { color: var(--soft); min-width: 52px; font-variant-numeric: tabular-nums }
+@media (max-width: 1000px) { .stageSplit { grid-template-columns: 1fr } .stageSplit .list { max-height: 200px } }
+
+/* models and behaviour */
+.stage.short { height: max(260px, calc(100vh - 560px)) }
+.stageBox a.btn { display: inline-block }
+.marks.keys { top: auto; bottom: 0 }
+.marks.keys button { width: 9px; height: 9px; margin-left: -4.5px; background: var(--ink); transform: rotate(45deg) }
+.slides { display: flex; flex-direction: column; gap: 6px }
+.slides [hidden] { display: none }
+.axis { min-width: 58px }
+.axis.c0 { color: #c8403a } .axis.c1 { color: #2f8f3a } .axis.c2 { color: #3a6fd8 }
+.dark .axis.c0 { color: #ff8078 } .dark .axis.c1 { color: #7fd68a } .dark .axis.c2 { color: #8fb4ff }
+.parts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; align-items: center; max-width: 640px }
+.parts [hidden] { display: none }
+input.short { width: 76px }
+.slide { display: inline-flex; align-items: center; gap: 10px }
+.slide input[type=range] { width: 200px }
+.trio { display: inline-flex; gap: 10px; flex-wrap: wrap }
+.trio label { display: inline-flex; align-items: center; gap: 6px }
+.changeline { margin: 4px 0 }
+details.how { margin: 14px 0 0 }
+details.how summary { cursor: pointer }
+details.how ol { margin: 8px 0; padding-left: 20px; max-width: 74ch }
+details.how li { margin: 4px 0 }
+.tools + div > details.how { margin: 0 0 12px }
+.list .file small { display: block; color: var(--soft) }
+.ready { border: 1px solid var(--line2); padding: 10px 12px; margin-bottom: 10px }
+.ready .tools { margin: 0 0 6px }
+.state { border-top: 1px solid var(--line2); padding: 8px 0 8px 10px; border-left: 3px solid transparent }
+.state.edited { border-left-color: var(--gold) } .state.foreign { border-left-color: var(--other) }
+.state > header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap }
+.state h3 { margin: 0 } .state small { color: var(--soft) }
+.state.off h3 { color: var(--soft) }
+.state .slide b { min-width: 48px; font-variant-numeric: tabular-nums }
+.state summary { cursor: pointer; color: var(--soft) } .state summary i { color: var(--goldInk); font-style: normal; margin-left: 8px }
+.flds .fld { display: block; padding: 4px 0 }
+.flds .fld > label { display: block; margin-bottom: 3px }
+.flds .fld .hint, .flds .fld .was, .flds .fld .by { display: block }
+.flds { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 4px 14px; margin-top: 6px }

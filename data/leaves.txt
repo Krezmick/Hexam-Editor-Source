@@ -1,0 +1,6 @@
++t_l_*.sqx +fur_leaf_*.sqx +nbw_leafy*.sqx +nbw_leaf4.sqx +l_treetop.sqx
+t_a_birchd.sqx *leaf*.sqx *leaves*.sqx leavesside2.sqx *tree_birch*.sqx *treesingle*.sqx *snowy_tree*.sqx *tree_end*.sqx
+palm2.sqx tiny_tree.sqx tiny_tree2.sqx oldtree.sqx tree2.sqx tree3.sqx ko_out_pine.sqx ko_out_pine_bot.sqx bamboo_leaf.sqx leaf02.sqx leaves.sqx branch.sqx
+~*bush*.sqx ~*flower*.sqx ~*ivy*.sqx ~*vine*.sqx ~*plant*.sqx ~*foliage*.sqx
+~ill_coun_corn*.sqx ~corn_b.sqx ~*long_grass*.sqx ~*grass_tuft*.sqx ~gr_tuft.sqx ~shad_grass_big.sqx ~shad_grass_small.sqx ~shad_cactus_grass.sqx ~hay_grass.sqx ~reeds.sqx ~reeds01.sqx
+!sui_* !i2??_* !w0* !*leafointment* !falling_* !*_spec* !*bump* !*billboard* !*bill_board* !*pot* !*base* !t_b_* !*bark* !rythicus* !x_farm_* !x_files_* !*ground_plane* !water_leaf* !*rosebushlip*

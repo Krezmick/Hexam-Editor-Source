@@ -18,6 +18,8 @@ table:	.fill 30, 4, 0
 	.long enter_ - . - 4
 	.byte 0xe9
 	.long wheel_ - . - 4
+	.byte 0xe9
+	.long kept_ - . - 4
 	/* in place of a call that takes edi = the camera */
 before_: pushal
 	pushl %edi
@@ -109,4 +111,11 @@ wheel_:	pushal
 	movl $0, 32(%esp)
 1:	fildl 32(%esp)
 	movl 32(%esp), %eax
+	ret
+	/* in place of an instruction that reads the angle of a view, ecx, to keep a copy of it */
+kept_:	pushal
+	pushl %ecx
+	call kept
+	addl $4, %esp
+	popal
 	ret

@@ -9,9 +9,9 @@ named = []
 import sys, os, struct, pefile
 from unicorn import *
 from unicorn.x86_const import *
-ROOT = sys.argv[1]; DEPTH = 'depth' in sys.argv; DEBUG = 'debug' in sys.argv; WATER = 'water' in sys.argv; OVER = 'over' in sys.argv; SHINE = 'shine' in sys.argv; HUD = 'hud' in sys.argv; WIDE = 'wide' in sys.argv; HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = sys.argv[1]; DEPTH = 'depth' in sys.argv; DEBUG = 'debug' in sys.argv; WATER = 'water' in sys.argv; OVER = 'over' in sys.argv; SHINE = 'shine' in sys.argv; HUD = 'hud' in sys.argv; LIFE = 'life' in sys.argv; PLACE = 'place' in sys.argv; WIDE = 'wide' in sys.argv; HERE = os.path.dirname(os.path.abspath(__file__))
 P = lambda *a: struct.pack('<%dI' % len(a), *[x & 0xffffffff for x in a])
-DXT1, DXT5 = 0x31545844, 0x35545844
+DXT1, DXT4, DXT5 = 0x31545844, 0x34545844, 0x35545844 # the game has DXT4 for what is DXT5 in its files, see 0x6c1258
 
 class Box:
     def __init__(s):
@@ -91,7 +91,7 @@ def setfilter(f): old = hook[0]; hook[0] = f; return old
 def memstat(p): mu.mem_write(p, P(32, 50, 0, 0, 0, 0, 2047 << 20, 90 << 20))
 def compare(a, b_): x, y = b.text(a), b.text(b_); return (x > y) - (x < y)
 K = {'CreateToolhelp32Snapshot': (lambda f, p: files.setdefault(len(files) + 100, open(os.devnull)) and len(files) + 99, 8), 'GetCurrentProcess': (lambda: -1, 0), 'GetLocalTime': (lambda p: mu.mem_write(p, struct.pack('<8H', 2026, 12, 3, 23, 3, 40, 12, 0)), 4),
-     'GetModuleHandleA': (lambda n: 0x400000, 4), 'GlobalMemoryStatus': (memstat, 4), 'Module32First': (firstmod, 8), 'Module32Next': (nextmod, 8), 'ReadProcessMemory': (readmem, 20), 'SetUnhandledExceptionFilter': (setfilter, 4), 'lstrcmpA': (compare, 8),
+     'GetModuleHandleA': (lambda n: 0x400000, 4), 'GlobalMemoryStatus': (memstat, 4), 'Module32First': (firstmod, 8), 'Module32Next': (nextmod, 8), 'ReadProcessMemory': (readmem, 20), 'SetUnhandledExceptionFilter': (setfilter, 4), 'lstrcmpA': (compare, 8), 'lstrcmpiA': (lambda a, c: (lambda x, y: (x > y) - (x < y))(b.text(a).lower(), b.text(c).lower()), 8),
      'QueryPerformanceFrequency': (lambda p: mu.mem_write(p, struct.pack('<q', 10000000)) or 1, 4), 'QueryPerformanceCounter': (lambda p: (b.__dict__.__setitem__('ticks', getattr(b, 'ticks', 0) + getattr(b, 'step', 9000)), mu.mem_write(p, struct.pack('<q', b.ticks)), 1)[2], 4),
      'CloseHandle': (lambda h: files[h].close(), 4), 'CreateFileA': (createFile, 28), 'DisableThreadLibraryCalls': (lambda h: 1, 4), 'EnterCriticalSection': (lambda c: b.__dict__.__setitem__('depth', b.depth + 1), 4),
      'LeaveCriticalSection': (lambda c: b.__dict__.__setitem__('depth', b.depth - 1), 4), 'InitializeCriticalSection': (lambda c: 0, 4), 'GetCurrentProcessId': (lambda: 7, 0), 'GetFileAttributesExA': (attrs, 12),
@@ -231,7 +231,7 @@ def device():
     d = Obj(119, 'device', {3: ok(4), 16: (reset, 8), 17: (lambda *a: log.append('present'), 20), 18: (back, 20), 23: (create, 36), 34: (lambda *a: log.append('copy'), 24), 29: (mkds, 36), 118: (mkquery, 12), 37: (setrt, 12), 38: (rt, 12),
         39: (setds, 8), 40: (depth, 8), 41: ok(4), 42: ok(4), 43: (clear, 28), 81: (game, 16), 82: (game, 28), 87: (setdecl, 8), 88: (getobj('decl'), 8), 95: (vconst, 16), 90: (getfvf, 8), 93: (getobj('vs'), 8), 108: (getobj('ps'), 8), 64: (getobj('tex'), 12), 68: (getss, 16), 100: setter('stream', 1, 20), 101: (getstream, 20), 110: (getconst, 16), 94: ok(16), 47: (setview, 8), 48: (getview, 8), 57: (setrs, 12), 58: (getrs, 12), 75: (setcut, 8), 76: (getcut, 8), 65: (settex, 12), 69: setter('ss', 2, 16), 83: (quad, 20), 89: (setfvf, 8), 91: (shader('vertex shader'), 12), 92: setter('vs', 0, 8),
         106: (shader('pixel shader'), 12), 107: setter('ps', 0, 8), 109: (constf, 16)})
-    d.target, d.zbuf = target, zbuf
+    global constf_; constf_ = constf; d.target, d.zbuf = target, zbuf
     return d
 code_mark, made = 0xffff0300, []
 def compile_(src, n, _d, _i, fn, prof, fl, out, err, tab):
@@ -261,6 +261,13 @@ if DEPTH:  # three shaders: with depth and light and a first step, with depth, a
     open(os.path.join(ROOT, 'runtime', 'effects.txt'), 'w').write('shaders\\c.hlsl\tPlain\nshaders\\a.hlsl\tRays\tdlf' + 'b5' * WIDE + '\nshaders\\b.hlsl\tShade\td\n' + ('shaders\\w.hlsl\tLake\tdlwo\n' if OVER else 'shaders\\w.hlsl\tLake\tdlw\n') * WATER + 'shaders\\m.hlsl\tArmour\tdfm\n' * SHINE)
 hudfile = lambda t: open(os.path.join(ROOT, 'runtime', 'hud.txt'), 'w').write(t)
 if HUD: os.path.exists(os.path.join(ROOT, 'runtime', 'effects.txt')) and os.remove(os.path.join(ROOT, 'runtime', 'effects.txt')); hudfile('80\r\n72\r\n0\r\n')
+if LIFE:
+    SKY[1] = struct.pack('<4I', *[0xff000000 | 7919 + i for i in range(4)]) # one block of DXT4
+    open(os.path.join(ROOT, 'runtime', 'sky.idx'), 'wb').write(b'HXT1' + P(3) + b''.join(P(*keyof(SKY[n]), 4 | 4 << 16, k) for n, k in ((1, 7), (2, 0x201), (3, 0x101))))
+    for n in 'xy': open(os.path.join(ROOT, 'runtime', 'shaders', n + '.hlsl'), 'w').write(n)
+    WIND = '1000 1000 1000 700 40000'; BUG = '%d 9000 1100 3500 500 2400 %d 0 7000 620 -620 1050 350 1000'
+    effects = lambda *l: open(os.path.join(ROOT, 'runtime', 'effects.txt'), 'w').write(''.join(l)); wind_ = 'shaders\\x.hlsl\tWind\tv\t%s\n' % WIND
+    effects(wind_, 'shaders\\x.hlsl\tDay\ts\t%s\n' % (BUG % (14000, 1000)), 'shaders\\y.hlsl\tNight\ts\t%s\n' % (BUG % (12000, 2000)))
 if DEBUG: open(os.path.join(ROOT, 'runtime', 'debug.txt'), 'w').write('on')
 if SHINE and os.environ.get('DEBRIS_EXE'):
     g = pefile.PE(os.environ['DEBRIS_EXE']); im = bytes(g.get_memory_mapped_image()); mu.mem_map(0x400000, len(im) + 0x1fffff & ~0xfffff); mu.mem_write(0x400000, im)
@@ -275,6 +282,8 @@ def new(w, h, l, f, data):
     for a, pitch, by, ro, *_ in t.lev:
         for y in range(ro): mu.mem_write(a + y * pitch, data[p:p + by]); p += by
     return t
+if HUD: # the program, with a place for the notes of the camera code
+    way = b.alloc(b'\0' * 512); mu.mem_map(0x400000, 0x2000); mu.mem_write(0x40003c, P(0x80)); mu.mem_write(0x400080, struct.pack('<IHHIIIHH', 0x4550, 0x14c, 1, 0, 0, 0, 0xe0, 0)); mu.mem_write(0x400080 + 24 + 0xe0, b'.hexam\0\0' + P(0x1000, 0x1000, 0, 0, 0, 0, 0, 0)); mu.mem_write(0x401000, P(way))
 if HUD: # another size for the display in the game, and the key that hides it
     dv = dev['o']; vt_ = b.u(dv.p); con, seen_ = [None], []
     def own(i, f, pop): mu.mem_write(vt_ + 4 * i, P(b.make(f, pop, 'hud%d' % i)))
@@ -283,10 +292,11 @@ if HUD: # another size for the display in the game, and the key that hides it
         return 0
     own(94, sc, 16)
     def drawn(*a): # where things end up: the matrix, unless their shader has no use for it, and then the part of the screen
-        v = view.get('v', (0, 0, 640, 480, 0, 1)); sh = gs.get(('vs',), (0,))[0]; m = list(I_ if sh and sh == letters[0] else con[0]); drew.append((sh, v[:4]))
+        v = view.get('v', (0, 0, 640, 480, 0, 1)); sh = gs.get(('vs',), (0,))[0]; m = list(I_ if sh and sh == letters[0] else con[0]); drew.append((sh, v[:4])); who_.append(gs.get(('ps',), (0,))[0])
         assert v[0] + v[2] <= 640 and v[1] + v[3] <= 480
         m[:4] = [x * v[2] / 640 for x in m[:4]]; m[4:8] = [x * v[3] / 480 for x in m[4:8]]; m[3] += (2 * v[0] + v[2]) / 640 - 1; m[7] += 1 - (2 * v[1] + v[3]) / 480
         seen_.append((tuple(m), struct.unpack('<4i', gs.get('cut', bytes(16))) if states.get(174) else None)); return 0
+    blend, who_ = [], []; own(109, lambda p, r, c, n: (blend.append(b.rd(c, 4)) if n == 1 and r == 0 else None, constf_(p, r, c, n))[1], 16)
     I_, letters, drew = [1., 0, 0, 0, 0, 1., 0, 0, 0, 0, 1., 0, 0, 0, 0, 1.], [0], []
     own(81, drawn, 16); own(82, drawn, 28); own(83, drawn, 20)
     locks_, usage_ = [], [0]
@@ -297,9 +307,10 @@ if HUD: # another size for the display in the game, and the key that hides it
     game['?GetUIScene@@YAPAVCUIScene@@XZ'] = b.make(lambda: ui, 0); game['?GetScreenFader@@YAPAVCScreenFader@@XZ'] = b.make(lambda: fader, 0)
     flat = [2 / 640, 0, 0, -1, 0, -2 / 480, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1]
     def matrix(m): b.method(D, 94, 3, b.alloc(struct.pack('<16f', *m)), 4)
+    wipe, deep_ = [3], [60]
     def picture(*flats):
-        b.method(D, 41); b.method(D, 43, 0, 0, 3, 0, 0, 0)
-        for i in range(60): matrix([1, 0, 0, i, 0, 1, 0, 0, 0, 0, 1, -1, 0, 0, 1, 5 + i]); b.method(D, 82, 4, 0, 0, 9, 0, 3)
+        b.method(D, 41); b.method(D, 43, 0, 0, wipe[0], 0, 0, 0)
+        for i in range(deep_[0]): matrix([1, 0, 0, i, 0, 1, 0, 0, 0, 0, 1, -1, 0, 0, 1, 5 + i]); b.method(D, 82, 4, 0, 0, 9, 0, 3)
         matrix(flat); seen_.clear()
         for f in flats: f()
         r = list(seen_); b.method(D, 42); b.method(D, 17, 0, 0, 0, 0); return r
@@ -346,13 +357,31 @@ if HUD: # another size for the display in the game, and the key that hides it
     keys[72] = 1; picture(one); keys[72] = 0; picture(one); r = picture(one); check('with the display hidden a sign can still be read', len(r) == 1 and r[0][1] == (150, 330, 490, 440)); keys[72] = 1; picture(big); keys[72] = 0; picture(big)
     hudfile('80\r\n72\r\n0\r\n'); clock[0] += 1100; picture(big); check('and without a sign all is as before', len(picture(big)) == 7)
     state(3); picture(big); check('menus and talks keep their size', len(picture(big)) == 1); state(1); picture(big)
-    mu.mem_write(fader + 0x78, struct.pack('<f', .5)); picture(big); check('and all does while the picture goes dark', len(picture(big)) == 1); mu.mem_write(fader + 0x78, bytes(4)); picture(big)
+    mu.mem_write(fader + 0x78, struct.pack('<f', .5)); picture(big); cover = lambda: b.method(D, 83, 5, 2, pts((0, 0), (640, 0), (0, 480), (640, 480)), 20)
+    check('while the picture goes dark the display keeps its size, and the dark is over all of it', len(picture(big)) == 7 and len(picture(cover)) == 1 and len(picture(big, cover)) == 8)
+    shut = Obj(14, 'shut', {11: (lambda p, o, n, out, f: 0x8876086c, 20), 12: (lambda p: 0, 4), 13: (lambda p, q: (mu.mem_write(q, P(100, 0, 0, 0, 80, 0)), 0)[1], 8)}).p; b.method(D, 100, 0, shut, 0, 20)
+    check('a cover that cannot be looked at is left whole', len(picture(lambda: b.method(D, 81, 5, 0, 2))) == 1); b.method(D, 100, 0, 0, 0, 0)
+    deep_[0] = 0; check('also where there is nothing but the display', [len(picture(big)) for _ in range(3)] == [7] * 3); deep_[0] = 60; check('and when the next place comes', [len(picture(big)) for _ in range(3)] == [7] * 3)
+    sign, pic = b.alloc(P(0)), b.alloc(P(0)); game['?ClearLoadingIcon@@YAXXZ'] = b.alloc(bytes.fromhex('d9ee33c0d91d') + P(0) + b'\xa2' + P(sign) + b'\xc3' + bytes(8)); game['?RemoveLoadingScreen@@YAXXZ'] = b.alloc(b'\x51\xc6\x05' + P(pic) + b'\0' + bytes(8))
+    halt = b.alloc(b'\0' * 0x28 + b'\1' + b'\0' * 23); speed_ = game.get('?GetGameSpeed@@YAPAVCGameSpeed@@XZ'); game['?GetGameSpeed@@YAPAVCGameSpeed@@XZ'] = b.make(lambda: halt, 0)
+    picture(big); check('and when the game stands still for it', len(picture(big)) == 7); mu.mem_write(fader + 0x78, bytes(4)); picture(big); check('standing still for something else is a menu', len(picture(big)) == 1)
+    mu.mem_write(sign, P(1)); picture(big); check('the loading sign says that it is no menu', len(picture(big)) == 7); mu.mem_write(pic, P(1)); picture(big); check('a loading picture is left alone', len(picture(big)) == 1)
+    mu.mem_write(pic, P(0)); mu.mem_write(sign, P(0)); mu.mem_write(halt + 0x28, b'\0'); picture(big); check('and afterwards all is as before', len(picture(big)) == 7); deep_[0] = 0; picture(big); check('without a scene and without loading it is a menu', len(picture(big)) == 1); deep_[0] = 60; picture(big); picture(big)
     for name in ('?MainMenuActive@@YA_NXZ', '?FrontEndGetActive@@YA_NXZ'):
         yes = [1]; game[name] = b.make(lambda: 0xab00 + yes[0], 0); picture(big); n1 = len(picture(big)); yes[0] = 0; picture(big); check('the menu to quit keeps its size', (n1, len(picture(big))) == (1, 7))
     speed = b.alloc(b'\0' * 64); game['?GetGameSpeed@@YAPAVCGameSpeed@@XZ'] = b.make(lambda: speed, 0); picture(big); n1 = len(picture(big)); mu.mem_write(speed + 0x28, b'\1'); picture(big); check('and all does while the game is stopped', (n1, len(picture(big))) == (7, 1)); mu.mem_write(speed + 0x28, b'\0'); picture(big)
     def press(): keys[72] = 1; picture(big); keys[72] = 0; picture(big)
     press(); check('the key hides it', picture(big, little) == [] and len(picture(allover)) == 1); state(3); picture(big); check('but not the menus', len(picture(big)) == 1); state(1); picture(big); press(); check('and shows it again', len(picture(big)) == 7)
     hudfile('125\r\n72\r\n0\r\n'); clock[0] += 1100; picture(big); r = picture(big); check('another size counts while the game runs', near(on(r[3][0], 10, 10), (12.5, 12.5)) and near(on(r[6][0], 630, 470), (627.5, 467.5)))
+    # the quick menu: over two corners and the middle, one thing all the same
+    hudfile('80\r\n72\r\n0\r\n'); clock[0] += 1100; quick = [1]; game['?QuickMenuIsActive@@YA_NXZ'] = b.make(lambda: 0xab00 + quick[0], 0); half = [(49, 48), (120, 90), (217, 150), (218, 158), (240, 200), (319, 220), (300, 258), (319, 344), (49, 353), (218, 400), (320, 420), (409, 400), (433, 443)]
+    for size in (50, 80):
+        hudfile('%d\r\n72\r\n0\r\n' % size); clock[0] += 1100; picture(big); r = picture(big); f_ = size / 100; to_ = lambda x, y: [on(m, x, y) for m, c in r if ins(c, *on(m, x, y))]
+        check('the quick menu, %d%%: all of it goes the same way' % size, all(len(to_(x, y)) == 1 and near(to_(x, y)[0], (x * f_, 240 + (y - 240) * f_)) for x, y in half))
+        check('quick menu, %d%%: the heroes beside it stay in their corner, the rest of the middle where it is' % size, near(to_(440, 400)[0], (640 - 200 * f_, 480 - 80 * f_)) and near(to_(630, 470)[0], (640 - 10 * f_, 480 - 10 * f_)) and near(to_(328, 200)[0], (328, 200)) and near(to_(300, 20)[0], (300, 20)))
+        check('quick menu, %d%%: nothing is lost or drawn twice' % size, all(len(to_(x, y)) == 1 for x in range(3, 640, 13) for y in range(3, 480, 11)) and view['v'][:4] == (0, 0, 640, 480) and states.get(174) == 0)
+    press(); r = picture(big); check('with the display hidden the quick menu is there, and nothing else', len(r) == 2 and all(len(to_(x, y)) == 1 for x, y in half) and not to_(440, 400) and not to_(328, 200) and view['v'][:4] == (0, 0, 640, 480)); press()
+    hudfile('125\r\n72\r\n0\r\n'); clock[0] += 1100; picture(big); check('there is no room for a larger one', len(picture(big)) == 1); quick[0] = 0; picture(big); check('once it is closed all is as before', len(picture(big)) == 7)
     # letters: their places are worked out before, and their shader has no numbers
     code = P(0xfffe0101, 0x1f, 0x80000000, 0x900f0000, 0x1f, 0x8000000a, 0x900f0001, 1, 0xc00f0000, 0x90e40000, 1, 0xd00f0000, 0x90e40001, 0xffff); o = b.alloc(4); b.method(D, 91, b.alloc(code), o); letters[0] = b.u(o)
     other = P(0xfffe0101, 0x1f, 0x80000000, 0x900f0000, 9, 0xc0010000, 0x90e40000, 0xa0e40003, 0xffff); o = b.alloc(4); b.method(D, 91, b.alloc(other), o); usual = b.u(o)
@@ -368,7 +397,196 @@ if HUD: # another size for the display in the game, and the key that hides it
         r2 = picture(big); check('and are where the frame around them is', near(on(r2[6][0], 500, 400), two)); check('a flash made that way is left alone', len(picture(flash)) == 1); check('the picture is whole again', view['v'][:4] == (0, 0, 640, 480) and states.get(174) == 0 and gs['vs',][0] == usual)
     hudfile('100\r\n72\r\n1\r\n'); clock[0] += 1100; picture(big); check('hidden from the start', picture(big) == []); press(); check('the original size is drawn once', len(picture(big)) == 1)
     os.remove(os.path.join(ROOT, 'runtime', 'hud.txt')); clock[0] += 1100; picture(big); check('without the file nothing is done', len(picture(big)) == 1); press(); check('nor by the key', len(picture(big)) == 1)
+    # on the way to first person: the layer does the blur, under the display, which stays as chosen
+    step_, b.step = getattr(b, 'step', 9000), 1000
+    def moving(on): mu.mem_write(way + 376, P(on))
+    check('the camera code is told that the layer blurs', b.u(way + 436) == 1)
+    trails = lambda r: [i for i in range(len(r)) if who_[len(who_) - len(r) + i]]
+    for wipe[0], size, n in ((w_, *x_) for w_ in (3, 2) for x_ in (('100\r\n0\r\n0\r\n', 1), ('80\r\n0\r\n0\r\n', 7), ('100\r\n72\r\n1\r\n', 0))): # where there is a sky, the game wipes only the depth
+        hudfile(size); clock[0] += 1100; picture(big); picture(big); moving(2); log.clear(); rs, ts = [], []
+        for _ in range(5): rs.append(picture(big)); ts.append(trails(rs[-1]))
+        copies = log.count('copy'); moving(0); picture(big); r = picture(big)
+        check('the display keeps its size on the way: %s %s' % ([len(x) for x in rs], ts), all(len(x) - len(t) == n for x, t in zip(rs, ts)) and len(r) == n)
+        check('blurred before the display and not over it', ts == [[]] + [[0]] * 4 and copies == 5)
+        k_ = struct.unpack('<f', blend[-1])[0]; check('what was seen before counts %.3f' % k_, .5 < k_ < 1)
+        logged = open(os.path.join(ROOT, 'runtime', 'log.txt')).read(); check('the log counts them', '5 pictures, 4 of them blurred' in logged); check('drawn with a shader for all of the picture', all(e[0] not in (0, usual, *letters) for e, w_ in zip(drew, who_) if w_))
+        check('and the states are those of the game again', states.get(27, 0) == 0 and gs['vs',][0] == usual and view['v'][:4] == (0, 0, 640, 480))
+    moving(1); hudfile('80\r\n0\r\n0\r\n'); clock[0] += 1100; picture(big); picture(big); check('the blur of the game itself is left to it', trails(picture(big)) == []); moving(0); b.step = step_
+    b.method(D, 16, b.alloc(P(640, 480) + b'\0' * 56)); check('its picture is given back', [e for e in log if e[0] == 'reset'][-1][1] == [])
     left = sum(o.kind == 'points' and o.refs != 1 for o in Obj.live.values()); check('nothing is kept', left == 0); print(open(os.path.join(ROOT, 'runtime', 'log.txt')).read()); sys.exit(check.bad > 0)
+if LIFE: # leaves in the wind, and what flies around the heroes
+    import math
+    mu_mapped = lambda a: any(x <= a <= y for x, y, _ in mu.mem_regions())
+    dv = dev['o']; vt_ = b.u(dv.p); b.step = 1000
+    def own(i, f, pop): mu.mem_write(vt_ + 4 * i, P(b.make(f, pop, 'life%d' % i)))
+    dot = lambda a, c: sum(x * y for x, y in zip(a, c)); cross = lambda a, c: (a[1] * c[2] - a[2] * c[1], a[2] * c[0] - a[0] * c[2], a[0] * c[1] - a[1] * c[0])
+    AX, AY, A_, B_ = .9, .6, 1.0005, -.10005
+    cam_, inner = b.alloc(b'\0' * 64), b.alloc(b'\0' * 0x120); mu.mem_write(cam_ + 0x34, P(inner)); cam = {}
+    def look(at, yaw, pitch=-.1):
+        f = (math.sin(yaw) * math.cos(pitch), math.sin(pitch), math.cos(yaw) * math.cos(pitch)); rr = (math.cos(yaw), 0, -math.sin(yaw)); u = cross(f, rr); cam.update(at=at, r=rr, u=u, f=f)
+        mu.mem_write(inner + 0x90, struct.pack('<16f', *rr, 0, *u, 0, *f, 0, *at, 1))
+    game['?GetCameraManager@@YAPAVCCameraManager@@XZ'] = b.make(lambda: 0x7777, 0); game['?GELGetRenderCamera@CCameraManager@@QAEPAVCCamera@@XZ'] = b.make(lambda: cam_, 0)
+    team = b.alloc(b'\0' * 0x100); glob = b.alloc(P(team)); game['?PrintPlayerPosition@@YAXXZ'] = b.alloc(bytes.fromhex('558bec83e4f88b0d') + P(glob)); spots = []
+    for i in range(4): pl = b.alloc(b'\0' * 64); he = b.alloc(b'\0' * 0x44 + P(pl)); mu.mem_write(team + 0x90 + 12 * i, P(he)); spots.append(pl + 0x18)
+    heroes = lambda *l: [mu.mem_write(sp, struct.pack('<3f', *p)) for sp, p in zip(spots, l)]
+    paused = [0]; game['?MainMenuActive@@YA_NXZ'] = b.make(lambda: paused[0], 0)
+    # where the game keeps the place of what it draws and the matrix of the camera, and the code that says so
+    if not mu_mapped(0x400000): mu.mem_map(0x400000, 0x500000)
+    mu.mem_write(0x40003c, P(0x80)); mu.mem_write(0x400080 + 0x1c, P(0x3000 if PLACE else 0)); mu.mem_write(0x400080 + 0x2c, P(0x1000)); mu.mem_write(0x400080 + 0x50, P(0x45f000))
+    code_ = b'\x56\xe8' + struct.pack('<i', 0x401100 - 0x401206) + b'\x83\xc4\x04\x68' + P(0x804d40) + b'\x56\x8d\x44\x24\x18\x50\xff\x15' + P(0x69a2ec)
+    mu.mem_write(0x401200, code_); mu.mem_write(0x401020, code_); mu.mem_write(0x401100, bytes(36) + b'\xbf' + P(0x804d80) + b'\xf3\xa5') # the first of the two leads nowhere
+    class Known(list): pass
+    def keep(m, sight): # sight: rows, for a point in front of the matrix
+        O, T = m.at; W = [[O[k][i] for k in range(3)] + [0] for i in range(3)] + [list(T) + [1]]
+        mu.mem_write(0x804d40, struct.pack('<16f', *[x for r in sight for x in r])); mu.mem_write(0x804d80, struct.pack('<16f', *[x for r in W for x in r]))
+        return [sum(W[c][k] * sight[k][r] for k in range(4)) for r in range(4) for c in range(4)]
+    def clip(O, T): # what the game gives its shaders: rows of the matrix from a thing to the picture
+        ax = [[O[k][i] for k in range(3)] for i in range(3)]; rel = [t - e for t, e in zip(T, cam['at'])]; row = lambda v: [dot(v, ax[0]), dot(v, ax[1]), dot(v, ax[2]), dot(v, rel)]
+        x, y, w = row(cam['r']), row(cam['u']), row(cam['f']); r_ = Known([v / AX for v in x] + [v / AY for v in y] + [A_ * v for v in w[:3]] + [A_ * w[3] + B_] + w); r_.at = (O, T); return r_
+    E_ = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+    def turned(a, size): c, s_ = math.cos(a), math.sin(a); return [[c * size, 0, s_ * size], [0, size, 0], [-s_ * size, 0, c * size]]
+    mk = lambda m, *w: (lambda o: (b.method(D, m, b.alloc(P(*w)), o), b.u(o))[1])(b.alloc(4))
+    M4 = (20, 0xc00f0000, 0x90e40000, 0xa0e40003)
+    plainvs = mk(91, 0xfffe0101, 0x1f, 0x80000000, 0x900f0000, 0x1f, 0x80000005, 0x900f0001, *M4, 1, 0xe0030000, 0x90e40001, 0xffff)
+    lampvs = mk(91, 0xfffe0101, 0x0002fffe, 0xc00f0000, 0x90e40000, 0x51, 0xa00f0010, 0, 0, 0, 0, 0x1f, 0x80000000, 0x900f0000, 0x1f, 0x80000005, 0x900f0001, 2, 0x800f0000, 0xa0e40009, 0x91e40000, *M4, 1, 0xe0070001, 0x80e40000, 1, 0xe0030000, 0x90e40001, 0xffff)
+    skinvs = mk(91, 0xfffe0101, 0x1f, 0x80000000, 0x900f0000, 0x1f, 0x80000001, 0x900f0002, *M4, 0xffff)
+    fullvs = mk(91, 0xfffe0101, 0x1f, 0x80000000, 0x900f0000, *[x for i in range(12) for x in (1, 0x800f0000 | i, 0x90e40000)], *M4, 0xffff)
+    copyvs = mk(91, 0xfffe0101, 0x1f, 0x80000000, 0x900f0000, 1, 0x800f0000, 0x90e40000, *[x for i in range(1, 12) for x in (1, 0x800f0000 | i, 0x80e40000 | i - 1)], 20, 0xc00f0000, 0x80e4000b, 0xa0e40003, 0xffff)
+    leaf, day, night = (new(4, 4, 1, 21 if n > 1 else DXT4, SKY[n]) for n in (1, 2, 3)); # as in the game
+    other = new(4, 4, 1, 21, SKY[9])
+    def run(text, v, const): # the game's kind of vertex shader, for one corner
+        w = struct.unpack('<%dI' % (len(text) // 4), text); t = {}; out = {}; i = 1
+        def rd(p):
+            k, n = p >> 28 & 7, p & 0x7ff; x = {0: lambda: t[n], 1: lambda: v if n == 0 else [0, 0, 0, 1], 2: lambda: const[n]}[k](); x = [x[p >> 16 + 2 * j & 3] for j in range(4)]; return [-q for q in x] if p >> 24 & 15 == 1 else x
+        def wr(p, x):
+            k, n = p >> 28 & 7, p & 0x7ff; to = (t if k == 0 else out).setdefault((k, n) if k else n, [float('nan')] * 4)
+            for j in range(4):
+                if p >> 16 + j & 1: to[j] = x[j]
+        while w[i] != 0xffff:
+            op = w[i] & 0xffff
+            if op == 0xfffe: i += 1 + (w[i] >> 16); continue
+            if op == 0x51: i += 6; continue
+            n = 1
+            while w[i + n] >> 31: n += 1
+            q = w[i + 1:i + n]; i += n
+            if op == 0x1f: continue
+            a = [rd(x) for x in q[1:]]; assert op != 19 or q[0] >> 16 & 15 in (2, 3), 'frc in vs.1.1 writes y or xy only'; assert sum(x >> 28 & 7 == 2 for x in set((x & 0x700007ff) for x in q[1:])) <= 1, 'two numbers in one step'
+            wr(q[0], {1: lambda: a[0], 2: lambda: [x + y for x, y in zip(*a)], 4: lambda: [x * y + z for x, y, z in zip(*a)], 9: lambda: [dot(*a)] * 4, 11: lambda: [max(x, y) for x, y in zip(*a)], 19: lambda: [x - math.floor(x) if x == x else x for x in a[0]], 20: lambda: [dot(a[0], const[(q[2] & 0x7ff) + j]) for j in range(4)]}[op]())
+        return out
+    seen_, flown = [], []
+    def vsc(p, r_, c, n): consts.update({r_ + i: struct.unpack('<4f', b.rd(c + 16 * i, 16)) for i in range(n)}); return 0
+    consts = {9: (1, 2, 3, 0)}; own(94, vsc, 16)
+    own(82, lambda *a: (seen_.append((gs.get(('vs',), (0,))[0], dict(consts), a[2:])), 0)[1], 28)
+    own(83, lambda p, k, n, q, z_: (flown.append((k, n, z_, b.rd(q, 3 * n * z_), dict(states), gs.get(('vs',), (0,))[0], gs.get(('ps',), (0,))[0], dict(bound), view['v'], gs['const'][:16])), gs.__setitem__(('stream', 0), (0, 0, 0)), 0)[2], 20)
+    o = b.alloc(4); b.method(D, 18, 0, 0, 0, o); back = b.u(o); b.method(back, 2); b.method(D, 37, 0, back)
+    def matrix(m):
+        if hasattr(m, 'at'): v_ = clip(E_, (0, 0, 0)); keep(m, [[v_[4 * r + c] for r in range(4)] for c in range(4)])
+        b.method(D, 94, 3, b.alloc(struct.pack('<16f', *m)), 4)
+    aside = new(512, 512, 1, 21, b''); o = b.alloc(4); b.method(aside.p, 18, 0, o); aside = b.u(o)
+    def shade(things, sight, right=True): # the same things, as the sun sees them
+        b.method(D, 37, 0, aside); seen_.clear()
+        for m, tx, vs_, n in things: b.method(D, 65, 0, tx.p if tx else 0); b.method(D, 92, vs_); m = keep(m, sight); (right or mu.mem_write(0x804d80 + 48, struct.pack('<f', 77))); b.method(D, 94, 3, b.alloc(struct.pack('<16f', *m)), 4); b.method(D, 82, 4, 0, 0, 90, 0, n)
+        r = list(seen_); b.method(D, 65, 0, other.p); b.method(D, 92, plainvs); b.method(D, 37, 0, back); return r
+    def picture(things=(), sky=None): # things: matrix, texture, shader, number of triangles
+        b.stub_ = None; seen_.clear(); flown.clear(); b.method(D, 41); b.method(D, 43, 0, 0, 2, 0, 0, 0); b.method(D, 92, plainvs)
+        if sky: b.method(D, 65, 0, sky.p); matrix(clip(E_, cam['at'])); b.method(D, 82, 4, 0, 0, 9, 0, 3)
+        b.method(D, 65, 0, other.p)
+        for i in range(30): matrix(clip(E_, (i, 0, 3))); b.method(D, 82, 4, 0, 0, 9, 0, 3)
+        del seen_[:]
+        for m, tx, vs_, n in things: b.method(D, 65, 0, tx.p); b.method(D, 92, vs_); matrix(m); b.method(D, 82, 4, 0, 0, 90, 0, n)
+        b.method(D, 65, 0, other.p); b.method(D, 92, plainvs); r = list(seen_); states[195] = 7; b.method(D, 47, b.alloc(struct.pack('<4I2f', 0, 0, 640, 480, 0, 2 ** -18))); matrix([2 / 640, 0, 0, -1, 0, -2 / 480, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1]); b.method(D, 82, 4, 0, 0, 9, 0, 3); b.method(D, 42); b.method(D, 17, 0, 0, 0, 0); return r
+    look((0, 1.6, -5), 0); heroes((0, 0, 0), (2, 0, 1), (900, 0, 0), (float('nan'), 0, 0))
+    def place(x, i, corner): # where a corner is in the world, from what the shader puts out
+        vs_, c, _ = x[i]; o_ = run(Obj.live[vs_].text, list(corner) + [1], c)[4, 0]; w = o_[3]; return tuple(cam['at'][k] + cam['r'][k] * o_[0] * AX + cam['u'][k] * o_[1] * AY + cam['f'][k] * w for k in range(3))
+    away = lambda p, q: math.dist(p, q)
+    for _ in range(4): picture()
+    big = turned(1.1, 2.5); P0 = (3.2, 2.1, 4.4); T1, T2 = (1, .5, 2), (3, 0, 4)
+    def inside(O, T, p): rel = [x - y for x, y in zip(p, T)]; s2 = sum(O[k][0] ** 2 for k in range(3)); return tuple(sum(O[k][i] * rel[k] for k in range(3)) / s2 for i in range(3))
+    def things(): return [(clip(E_, T1), leaf, plainvs, 30), (clip(big, T2), leaf, lampvs, 31), (clip(E_, T1), other, lampvs, 30), (clip(E_, T1), other, plainvs, 33), (clip(E_, T1), leaf, skinvs, 34), (clip(E_, T1), leaf, fullvs, 35), (clip(E_, T1), leaf, copyvs, 36)]
+    path, worst, whole, still = [], 0, [], 0
+    for i in range(240):
+        look((math.sin(i / 40), 1.6, -5 + i / 60), .3 * math.sin(i / 30)); b.step = 1; b.ticks = getattr(b, 'ticks', 0) + 166000; x = picture(things())
+        p1, p2 = place(x, 0, inside(E_, T1, P0)), place(x, 1, inside(big, T2, P0)); p3 = place(x, 2, inside(E_, T1, P0)); worst = max(worst, away(p1, p2), away(p1, p3), away(p1, place(x, 6, inside(E_, T1, P0)))); path.append(p1); whole.append(max(away(place(x, k, inside(E_, T1, P0)), P0) for k in (4, 5))); still = max(still, away(place(x, 3, inside(E_, T1, P0)), P0), away(place(x, 4, inside(E_, T1, P0)), place(x, 5, inside(E_, T1, P0))))
+    check('leaves are drawn with another shader, the rest is not', x[0][0] not in (plainvs, lampvs) and x[1][0] not in (plainvs, lampvs) and x[3][0] == plainvs)
+    check('the same leaves again without their texture move too', x[2][0] == x[1][0]); check('those with bones, and those without room for it, keep their shader', x[4][0] == skinvs and x[5][0] == fullvs)
+    check('what is at one place in the world moves alike, however it is turned and large: %.5f m apart' % worst, worst < 2e-3)
+    check('those whose shader cannot be changed sway as a whole, %.1f cm at most, and leave the rest alone: %.5f m' % (max(whole) * 100, still), .03 < max(whole) < .14 and min(whole) < .02 and still < 2e-3)
+    far_ = [away(p, P0) for p in path]; steps = [away(p, q) for p, q in zip(path, path[1:])]
+    check('leaves move %.1f cm at most, and %.1f mm in a picture' % (max(far_) * 100, max(steps) * 1000), .03 < max(far_) < .14 and max(steps) < .012 and min(far_) < .03)
+    other_ = [place(x, 0, inside(E_, T1, (P0[0] + d_, P0[1], P0[2]))) for d_ in (0, .3, 3)]; off_ = [tuple(p[k] - P0[k] - (d_ if k == 0 else 0) for k in range(3)) for p, d_ in zip(other_, (0, .3, 3))]; check('not all of them at once', away(off_[0], off_[1]) > .002 and away(off_[0], off_[2]) > .005)
+    check('the shader of the game is set again', gs['vs',][0] == plainvs)
+    if PLACE: # the shadows
+        import numpy as np
+        sun = [[.05, 0, .01, 0], [.02, .03, .04, 0], [0, -.05, .012, 0], [.1, -.2, .3, 1]]; lamp = [[.9, 0, .1, .1], [.2, .6, .5, .5], [0, -.7, .8, .8], [1, 2, 9, 9.5]]; gap = whole_ = rest_ = 0; went = []
+        for i in range(200):
+            look((math.sin(i / 40), 1.6, -5 + i / 60), .3 * math.sin(i / 30)); b.ticks += 166000; t_ = things(); sh = {}
+            for name, S in (('sun', sun), ('lamp', lamp)):
+                sh[name] = []
+                for (vs_, c, _), (m, *_r) in zip(shade(t_[:2] + t_[3:6] + [(t_[0][0], None, plainvs, 37)], S), t_[:2] + t_[3:6] + [t_[0]]):
+                    o_ = run(Obj.live[vs_].text, list(inside(*m.at, P0)) + [1], c)[4, 0]; q_ = np.linalg.solve(np.array(S).T, np.array(o_)); sh[name].append(tuple(q_[:3] / q_[3]))
+            x = picture(t_); lit = [place(x, k, inside(*t_[k][0].at, P0)) for k in (0, 1, 3, 4, 5)] + [P0]
+            for l_ in sh.values(): gap = max(gap, *(away(p, q) for p, q in zip(l_, lit))); went.append(away(l_[0], P0)); whole_ = max(whole_, away(l_[3], P0)); rest_ = max(rest_, away(l_[2], P0), away(l_[5], P0))
+        check('shadows of leaves go with them: %.5f m apart, %.1f cm at most, whole ones %.1f cm' % (gap, max(went) * 100, whole_ * 100), gap < 2e-3 and .03 < max(went) < .14 and .03 < whole_ < .14)
+        check('shadows of all else stay: %.6f m' % rest_, rest_ < 1e-3)
+        x = shade(things()[:2], sun, False); check('where the place does not fit the matrix nothing is touched', [q[0] for q in x] == [plainvs, lampvs]); check('and the shader is that of the game', gs['vs',][0] == plainvs)
+    else: x = shade(things()[:2], [[.05, 0, 0, 0], [0, .05, 0, 0], [0, 0, .05, 0], [0, 0, 0, 1]]); check('without the place shadows are left alone', [q[0] for q in x] == [plainvs, lampvs])
+    # what flies
+    def go(n, sky, *h, dt=166000):
+        r = []
+        for _ in range(n):
+            b.ticks += dt; picture(sky=sky)
+            if h: heroes(*h[0](_))
+            r.append(list(flown))
+        return r
+    def bugs(f): # the middle of each body, in the world
+        k, n, z_, d_, *_ = f; q = [struct.unpack('<12f', d_[i * 48:i * 48 + 48]) for i in range(3 * n)]; assert z_ == 48 and k == 4
+        w_ = lambda c: tuple(cam['at'][k] + cam['r'][k] * c[0] * AX + cam['u'][k] * c[1] * AY + cam['f'][k] * c[3] for k in range(3)); bod = [c for c in q if c[6] == 1]; assert all(abs(c[2] - (A_ * c[3] + B_)) < 1e-3 for c in q)
+        return [tuple(sum(w_(c)[k] for c in bod[i:i + 6]) / 6 for k in range(3)) for i in range(0, len(bod), 6)]
+    look((0, 2.2, -9), 0); check('none without a sky', not any(go(20, None))); f = go(120, day); assert not any(math.isnan(x_) for x_ in struct.unpack('<%df' % (len(f[-1][0][3]) // 4), f[-1][0][3])); check('butterflies under a bright sky: %d' % len(bugs(f[-1][0])), len(f[-1]) == 1 and 10 <= len(bugs(f[-1][0])) <= 14)
+    g_ = f[-1][0]; check('drawn with the depth of the scene, and with the picture so far', g_[4][7] == 1 and g_[4][14] == 1 and g_[4][23] == 4 and g_[4][27] == 1 and g_[7][0])
+    check('at its own depth, though the game has squeezed it for the display: %s' % (g_[8],), g_[8][:4] == (0, 0, 640, 480) and g_[8][4:] == (0, 1) and g_[4][195] == 0 and view['v'][4:] == (0, 2 ** -18) and states[195] == 7)
+    ps_day = g_[6]; allb = [p for x_ in go(600, day) for p in bugs(x_[0])]; near_ = [min(math.dist((p[0], p[2]), (h[0], h[2])) for h in ((0, 0, 0), (2, 0, 1))) for p in allb]
+    check('they stay around the heroes: %.1f m at most, half of the time within %.1f; heights %.1f to %.1f' % (max(near_), sorted(near_)[len(near_) // 2], min(p[1] for p in allb), max(p[1] for p in allb)), max(near_) < 6.5 and min(p[1] for p in allb) > 0 and max(p[1] for p in allb) < 3.6)
+    states.update({7: 1, 14: 1, 23: 2, 27: 0, 22: 3}); was_ = dict(states); go(3, day); check('and all states are those of the game again', {k: v for k, v in states.items() if k in was_} == was_ and gs['vs',][0] == plainvs)
+    def running(i): look((0, 2.2, -9 + i * .1), 0); return ((0, 0, i * .1), (2, 0, 1 + i * .1), (900, 0, 0), (float('nan'), 0, 0))
+    r_ = go(300, day, running)[-1]; bz = [p[2] - 30 for p in bugs(r_[0])]; check('they catch up with who runs at 6 m a second: %.1f m behind at most' % -min(bz), min(bz) > -7 and len(bz) > 6)
+    paused[0] = 1; q1 = bugs(go(1, day)[-1][0]); q2 = bugs(go(20, day)[-1][0]); check('they stand still while the game is stopped', all(math.dist(a, c) < 1e-3 for a, c in zip(q1, q2))); paused[0] = 0
+    f = go(200, night); check('moths in the dark world, and no butterflies', len(f[-1]) == 1 and f[-1][0][6] != ps_day); check('one fades away while the other comes', any(len(x_) == 2 for x_ in f)); f = go(200, None); check('and none inside', not f[-1])
+    zn_ = b.alloc(b'\0' * 0x60); wd_ = b.alloc(P(0, 0, 0, zn_, 0)); game['?GetWorld@@YAPAVCWorld@@XZ'] = b.make(lambda: wd_, 0); go(150, day); mu.mem_write(zn_ + 0x50, P(6)); f = go(1, day)
+    check('none in a house with a window to the sky, from the first picture', not f[-1] and not any(go(60, day))); mu.mem_write(zn_ + 0x50, P(4)); check('and outside again', any(go(60, day)))
+    # with the wings of the game: a picture of them comes along, and the body is a part of it
+    os.makedirs(os.path.join(ROOT, 'runtime', 'wings'), exist_ok=True); open(os.path.join(ROOT, 'runtime', 'wings', 'w.dds'), 'wb').write(b'DDS ' + P(124, 0, 4, 8, 32, 0, 1) + bytes(44) + P(32, 0x41, 0, 32, 0xff0000, 0xff00, 0xff, 0xff000000, 0x1000) + bytes(16) + bytes(range(128)))
+    effects(wind_, 'shaders\\x.hlsl\tDay\ts\t%s\twings\\w.dds\t2\n' % (BUG % (14000, 1000))); clock[0] += 1100; look((0, 2.2, -9), 0); heroes((0, 0, 0)); f = go(150, day)[-1]; q_ = [struct.unpack('<12f', f[0][3][i * 48:i * 48 + 48]) for i in range(3 * f[0][1])]
+    check('wings of the game: no body, up to the middle, and the picture is there', len(f) == 1 and all(c[6] == 0 for c in q_) and f[0][1] % 4 == 0 and Obj.live[f[0][7][1]].w == 8 and struct.unpack('<4f', gs['const'][:16])[3] != 2)
+    effects(wind_, 'shaders\\x.hlsl\tDay\ts\t%s\twings\\gone.dds\t2\n' % (BUG % (14000, 1000))); clock[0] += 1100; f = go(150, day)[-1]; check('without the picture they are painted', any(struct.unpack('<12f', f[0][3][i * 48:i * 48 + 48])[6] == 1 for i in range(3 * f[0][1])) and not f[0][7][1])
+    # whole insects from pictures of the mod: some of each, a body that stays still between wings that know their side
+    BUG2 = 'shaders\\x.hlsl\tDay\ts\t%d 9000 1100 3500 500 2400 1000 0 7000 1000 -1000 400 100 200\twings\\w.dds\t3w\n'
+    effects(wind_, BUG2 % 6000); clock[0] += 1100; f = go(150, day)[-1]; q_ = [struct.unpack('<12f', f[0][3][i * 48:i * 48 + 48]) for i in range(3 * f[0][1])]; ks = struct.unpack('<4f', f[0][9])[3]
+    bug_ = [q_[i:i + 18] for i in range(0, len(q_), 18)]; check('whole insects from pictures: %d, as many of each kind %s' % (len(bug_), (ks, [round(x_[0][7], 2) for x_ in bug_])), sorted(int(x_[0][7] * 3) for x_ in bug_) == [0, 0, 1, 1, 2, 2] and ks == -3)
+    w_ = lambda c: tuple(cam['at'][k] + cam['r'][k] * c[0] * AX + cam['u'][k] * c[1] * AY + cam['f'][k] * c[3] for k in range(3)); fine_ = []
+    for x_ in bug_:
+        side = {s_: [(c, w_(c)) for c in x_ if c[10] == s_ and c[6] == 0] for s_ in (-1, 1)}; bod = [(c, w_(c)) for c in x_ if c[6] == 1]; pt = lambda l, a, b_: next(p for c, p in l if c[4] == a and c[5] == b_)
+        head, tail = pt(side[1], 0, 0), pt(side[1], 0, 1); long_ = math.dist(head, tail); fwd = [(p - q) / long_ for p, q in zip(head, tail)]; tip = lambda s_: [p - q for p, q in zip(pt(side[s_], 1, 0), head)]; rt = cross((0, 1, 0), fwd)
+        mid = [(p + q) / 2 for p, q in zip(pt(bod, 0, 0), pt(bod, 1, 0))]; wide = math.dist(pt(bod, 0, 0), pt(bod, 1, 0)); size_ = math.hypot(*tip(1)); up_ = max(abs(tip(s_)[1]) / size_ for s_ in (-1, 1))
+        fine_.append((dot(tip(1), rt) > 0 > dot(tip(-1), rt), abs(long_ / size_ - 2) < .01, abs(wide / size_ - .72) < .01, math.dist(mid, head) < .01 * size_, up_ < .6, dot([q - p for p, q in zip(pt(bod, 0, 0), pt(bod, 1, 0))], rt) * dot([a_ - m_ for a_, m_ in zip(cam['at'], [(p + q) / 2 for p, q in zip(head, tail)])], cross(fwd, rt)) > 0))
+    check('the right half on the right, the body in the middle, wings that beat no further than told: %s' % (fine_,), all(all(x_) for x_ in fine_))
+    if os.environ.get('LIFE_PACK'): # what the layer draws with a real pack, to look at it
+        import json, shutil; src_ = os.environ['LIFE_PACK']
+        for n_ in ('shaders', 'wings'): shutil.copytree(os.path.join(src_, n_), os.path.join(ROOT, 'runtime', n_), dirs_exist_ok=True)
+        for n_ in os.listdir(os.path.join(src_, 'textures')) if os.path.isdir(os.path.join(src_, 'textures')) else (): pass
+        effects(*open(os.path.join(src_, 'effects.txt')).read().splitlines(True)); clock[0] += 1100; look((0, 1.9, -3.4), 0, -.1); heroes((0, 0, 0)); out_ = []
+        for sky in (day, night): f = go(300, sky, dt=166000)[-90:]; out_.append([[(q[0][3].hex() if False else q[3].hex()) for q in x_] for x_ in f])
+        json.dump(out_, open('/tmp/critters.json', 'w')); print('drawn', [len(x_[-1]) for x_ in out_])
+    effects(wind_, 'shaders\\x.hlsl\tDay\ts\t%s\twings\\gone.dds\t2\n' % (BUG % (14000, 1000))); clock[0] += 1100
+    look((0, 1.6, 30), 0); heroes((0, 0, 30.2)); f = go(200, day); close = [struct.unpack('<12f', f[-1][0][3][i * 48:i * 48 + 48]) for i in range(3 * f[-1][0][1])] if f[-1] else []; check('nothing flies into the eye', all(c[3] > .15 for c in close))
+    if os.environ.get('LIFE_OUT'):
+        effects('shaders\\x.hlsl\tDay\ts\t%s\n' % (BUG % (14000, 1000)), 'shaders\\y.hlsl\tNight\ts\t%s\n' % (BUG % (12000, 2000))); clock[0] += 1100
+        import json; look((0, 1.9, -4.2), 0, -.12); heroes((0, 0, 0)); go(150, day); out_ = []
+        for sky in (day, night):
+            go(250, sky); out_.append([[f_[0][3].hex()] for f_ in go(24, sky) if f_])
+        json.dump(out_, open(os.environ['LIFE_OUT'], 'w'))
+    effects(); clock[0] += 1100; picture(); left = [x for x in go(3, day)]; check('without their shaders there is nothing', not any(left) and picture(things())[0][0] == plainvs)
+    print(open(os.path.join(ROOT, 'runtime', 'log.txt')).read()); sys.exit(check.bad > 0)
 if DEBUG:
     def present(): log.clear(); b.method(D, 17, 0, 0, 0, 0); return list(log)
     def lines(n): return open(os.path.join(ROOT, 'runtime', n), newline='').read().split('\r\n')
@@ -760,7 +978,7 @@ def sqx(n):
     f, m, W, H = w >> 8 & 255, w >> 16 & 15, 1 << (w >> 20 & 15), 1 << (w >> 24 & 15)
     if f == 11:
         n = sum(W * H >> 2 * i for i in range(m)); pal = n + 31 & ~31; d = b''.join(d[pal + 4 * c:pal + 4 * c + 4] for c in d[:n]); f = 6
-    return W, H, m, {12: DXT1, 15: DXT5, 6: 21, 7: 22}[f], d
+    return W, H, m, {12: DXT1, 15: DXT4, 6: 21, 7: 22}[f], d
 for n in ('GROTESQUE.sqx', 'SFE_OPTION1.SQX', 'SFE_Background_Clouds1.sqx'):
     dds = None
     for kind in ('.old', '.new'):
