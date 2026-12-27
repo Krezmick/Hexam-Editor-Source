@@ -224,7 +224,9 @@ A shader is a function `float4 main(float2 uv : TEXCOORD0) : COLOR`. It can use
 ### Ambient occlusion and God rays
 
 - *Ambient occlusion* shades corners and places where things meet. Move *Show
-  only the shade* to 1 to see what it adds.
+  only the shade* to 1 to see what it adds. Mods with the *Ambient occlusion*, *Colours*,
+  *Surface detail* or *HDR look* of an earlier version get the present one with the next
+  Apply, with their own numbers.
 - *God rays* come from the sun or the moon. The layer knows them by their
   pictures in the sky, and once it has seen where they stand in the world it keeps
   that place: the beams stay with the sun when you turn, and still come in from the
@@ -303,7 +305,8 @@ leaf a little by itself, with gusts that come and go. It knows them by the names
 textures. If something should move that does not, find its texture under *Textures* and write its
 name behind `// Also:` in the shader; behind `// Not:` goes what should keep still. Then apply
 and start the game again. What grows on the ground or on walls, such as
-flowers, bushes, ivy and long grass, moves less than the leaves of trees. `SudekiMods\runtime\leaves.txt` lists
+flowers, bushes, ivy and long grass, moves less than the leaves of trees. Inside
+buildings little of the wind is left, `Indoors` says how much. `SudekiMods\runtime\leaves.txt` lists
 the textures that were found, and `log.txt` says
 `wind: leaves move` once the first are in view, and `wind: the shadows of the leaves move with them`
 once their shadows are drawn.
@@ -318,6 +321,19 @@ brighter than its surroundings. Numbers with these names say how they fly: `Coun
 `Swing` and `Raise` say how far the wings beat and how high they are held, `Flutter` how much they
 tumble about (0 straight, 1 like a butterfly).
 The mod *Butterflies and moths* is made of two such shaders.
+
+With `Birds = 1` they are birds, with a body of their own. They come down from the sky in flocks,
+land on the ground near the heroes, hop about, peck and look around, fly off when somebody comes
+too close, and are back later. The layer asks the game where the ground and the walls are;
+`log.txt` says "birds: the ground is known" once it does. The ground that is seen can be a little higher
+or lower than that. While a shader that needs the depth of the scene is in use, such as *Ambient
+occlusion*, they stand on the one that is seen. Then `Body` is 0 for a wing, 1 for the
+body with the head (`At.x` goes around it from the back, 0.5 is the belly; `At.y` goes from the
+beak to the tail), 2 for the tail, 3 for the legs and 4 for the shadow below. `Size` is their length
+in cm, and there are up to 24. More numbers: `Flock` (so many keep together), `Shy` (how close
+somebody can come, in metres; who runs is feared more), `Away` and `Stay` (seconds until they
+come back, and until they leave by themselves), `Walk` (0 they hop, 1 they walk) and `Sorts` (how many
+kinds the shader paints by `Seed`; a flock is of one kind). The mod *Birds* has two such shaders.
 
 A line `// Wings of: NAME.hom, OTHER.hom` in such a shader names butterflies of the game. When
 you apply, their wings are read from your own game files, and `Wing(At)` gives them to the
