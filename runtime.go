@@ -42,7 +42,7 @@ func (r *Report) putEffect(e Effect) {
 	r.effects = append(r.effects, e)
 }
 
-const maxEffects = 16
+const maxEffects = 24
 
 // shaderHead comes before every shader. It is one line, so that the numbers
 // in error messages are those of the author.
@@ -116,7 +116,8 @@ var presetNumber = regexp.MustCompile(`(static const (?:float|int) (\w+) = )(-?[
 var oldShaders = map[string]string{"ac2a1ca556d2c784": "Water", "9fa34230c3c3e8d8": "Water", "e4d7dcde70375ef4": "Water", "85b34db5555afa07": "Water", "db0fa0bf5f5fd705": "Water",
 	"b3460d62a3492706": "Contact shadows", "75c44a03d8a202a7": "God rays", "deb589365be66763": "God rays", "bac1501f4ca1ac03": "God rays",
 	"5373f74e22e36639": "Bloom", "41c59f7b21195e68": "Realistic water", "76ccdc6586d6710d": "Realistic water",
-	"3942d4a84bfeaf53": "Realistic water", "4358679068c9e55d": "Realistic water"}
+	"3942d4a84bfeaf53": "Realistic water", "4358679068c9e55d": "Realistic water",
+	"b3b32cdfdd45ef9d": "Ambient occlusion", "898fbad68e1f8335": "Colours", "17e7b1ba9e7af22b": "Contact shadows", "b2c2e522ad910fa8": "HDR look", "f66bfc030324e053": "Surface detail"}
 
 // Their numbers meant something else.
 var otherNumbers = map[string]bool{"41c59f7b21195e68": true, "76ccdc6586d6710d": true}
@@ -435,10 +436,46 @@ func (g *Game) writeSky(out map[uint32][]byte, shine bool, fx []Effect) error {
 		if err := writeChanged(g.forge("runtime", "leaves.txt"), []byte(told.String())); err != nil {
 			return err
 		}
+		if err := g.writePictures(); err != nil {
+			return err
+		}
 	} else {
 		os.Remove(g.forge("runtime", "leaves.txt"))
+		os.Remove(g.forge("runtime", "pictures.txt"))
 	}
 	return writeChanged(g.forge("runtime", "sky.idx"), b)
+}
+
+// plantLike are the pictures of the places that may have holes. The layer names
+// them in its log when they have a shadow and are not known as leaves.
+var plantLike = regexp.MustCompile(`(?i)^(nbw_|dark_nbw_|ill_?c?_|ill_coun|t_[abl]_)|tree|leaf|leav|board|alpha|fence|rail|rope|grass|net|vine|ivy|plant|flower|pettle|branch|bush|web|moss|hedge`)
+
+// writePictures writes how the layer knows them. The pictures of the game stay
+// the same, so once is enough.
+func (g *Game) writePictures() error {
+	p := g.forge("runtime", "pictures.txt")
+	if exists(p) {
+		return nil
+	}
+	var l []string
+	for h, n := range g.names {
+		if !strings.HasSuffix(strings.ToLower(n), ".sqx") || !plantLike.MatchString(n) {
+			continue
+		}
+		d, err := g.entry(h)
+		if err != nil {
+			continue
+		}
+		t, err := openSqx(d)
+		if err != nil {
+			continue
+		}
+		for _, k := range t.keys() {
+			l = append(l, fmt.Sprintf("%08x %08x %08x %s\r\n", k.A, k.B, k.Size, n))
+		}
+	}
+	sort.Strings(l)
+	return writeChanged(p, []byte(strings.Join(l, "")))
 }
 
 func (g *Game) writeTextures(pics, out map[uint32][]byte) error {
@@ -542,7 +579,7 @@ func (g *Game) removeRuntime() error {
 			return fmt.Errorf("could not remove d3d9.dll. Close the game and try again (%w)", err)
 		}
 	}
-	for _, p := range []string{"textures", "shaders", "wings", "textures.idx", "sky.idx", "leaves.txt", "effects.txt", "debug.txt", "hud.txt"} {
+	for _, p := range []string{"textures", "shaders", "wings", "textures.idx", "sky.idx", "leaves.txt", "pictures.txt", "effects.txt", "debug.txt", "hud.txt"} {
 		os.RemoveAll(g.forge("runtime", p))
 	}
 	return nil

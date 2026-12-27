@@ -724,7 +724,7 @@ func (g *Game) fingerprint() string {
 	if g.st.NoRuntime {
 		h.Write([]byte("no runtime"))
 	}
-	h.Write([]byte("textures 2, models 2, shaders 26")) // raised when what is written for the layer, or the layer itself, changes
+	h.Write([]byte("textures 2, models 2, shaders 33")) // raised when what is written for the layer, or the layer itself, changes
 	return hex.EncodeToString(h.Sum(nil))
 }
 

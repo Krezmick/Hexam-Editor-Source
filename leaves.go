@@ -71,12 +71,15 @@ func (e Effect) numbers(front, back float64) string {
 	var l []float64
 	switch {
 	case e.wind():
-		l = []float64{e.number("Strength", 1, 0, 5), e.number("Speed", 1, 0, 5), e.number("Flutter", 1, 0, 5), e.number("Gusts", 0.7, 0, 1), e.number("Direction", 40, 0, 360)}
+		l = []float64{e.number("Strength", 1, 0, 5), e.number("Speed", 1, 0, 5), e.number("Flutter", 1, 0, 5), e.number("Gusts", 0.7, 0, 1), e.number("Direction", 40, 0, 360), e.number("Indoors", 0.15, 0, 1)}
 	case e.swarm():
 		low := e.number("Low", 0.5, -1, 20)
 		l = []float64{e.number("Count", 12, 0, 64), e.number("Size", 9, 0.5, 200), e.number("Speed", 1, 0, 10), e.number("Radius", 3, 0.5, 20),
 			low, max(e.number("High", 2, -1, 20), low), e.number("World", 0, 0, 2), e.number("Indoors", 0, 0, 1), e.number("Flap", 8, 0, 25), front, back,
 			e.number("Swing", 1.05, 0, 1.5), e.number("Raise", 0.35, -1, 1.5), e.number("Flutter", 1, 0, 3)}
+		if b := e.number("Birds", 0, 0, 1); b >= 0.5 {
+			l = append(l, b, e.number("Shy", 3, 0.5, 20), e.number("Away", 15, 1, 600), e.number("Stay", 45, 3, 3600), e.number("Flock", 5, 1, 24), e.number("Walk", 0, 0, 1), e.number("Sorts", 1, 1, 8))
+		}
 	}
 	var s []string
 	for _, v := range l {
@@ -105,7 +108,7 @@ const swarmHead = "sampler Screen : register(s0); float4 Time : register(c0); sa
 	"float4 Insect(float2 at) { return tex2D(Wings, float2((Which() + clamp(at.x, 0.005, 0.995)) / max(Kinds(), 1), clamp(at.y, 0.005, 0.995))); } " +
 	"float4 Wing(float2 at) { float n = max(Kinds(), 1); return tex2D(Wings, float2((floor(min(Seed, 0.999) * n) + clamp(at.x, 0.03, 0.97)) / n, clamp(at.y, 0.03, 0.97))); }\n#line 1\n"
 
-const swarmTail = "\nfloat4 main(float4 a : TEXCOORD0, float4 b : TEXCOORD1) : COLOR { At = a.xy; Body = a.z; Seed = a.w; Side = b.z; Glow = 0; float4 c = swarm(); clip(c.a - 0.3); " +
+const swarmTail = "\nfloat4 main(float4 a : TEXCOORD0, float4 b : TEXCOORD1) : COLOR { At = a.xy; Body = a.z; Seed = a.w; Side = b.z; Glow = 0; float4 c = swarm(); clip(c.a - (Body > 3.5 ? 0.02 : 0.3)); " +
 	"float3 l = saturate(sqrt(Around()) * 1.25); return float4(c.rgb * b.x * lerp(l, 1, Glow), saturate(c.a) * b.y); }\n"
 
 // leafRules says of a picture of the game whether it shows leaves that can
