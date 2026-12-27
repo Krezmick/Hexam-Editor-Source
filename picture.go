@@ -309,8 +309,21 @@ func resize(a *image.NRGBA, w, h int) *image.NRGBA {
 // Direct3D. runtime/d3d9.c makes the same sum.
 type texKey struct{ A, B, Size uint32 }
 
-func (t *Sqx) key() texKey {
-	d := t.data[:sqxLevel(t.Fmt, t.W, t.H)]
+func (t *Sqx) key() texKey { return t.keyAt(0) }
+
+// keys are those with fewer pixels too: the game leaves out the largest ones
+// when its textures are set to a lower quality.
+func (t *Sqx) keys() []texKey {
+	l := []texKey{t.key()}
+	for i := 1; i < min(t.Mips, 4) && max(t.W, t.H)>>i >= 32; i++ {
+		l = append(l, t.keyAt(i))
+	}
+	return l
+}
+
+func (t *Sqx) keyAt(level int) texKey {
+	w, h := max(1, t.W>>level), max(1, t.H>>level)
+	d := t.data[t.offs[level]:][:sqxLevel(t.Fmt, w, h)]
 	or := uint32(0)
 	switch t.Fmt {
 	case sqxPal: // reaches Direct3D in full colour
@@ -329,5 +342,5 @@ func (t *Sqx) key() texKey {
 		b = (b + v) * 2654435761
 		b ^= b >> 15
 	}
-	return texKey{a, b, uint32(t.W | t.H<<16)}
+	return texKey{a, b, uint32(w | h<<16)}
 }

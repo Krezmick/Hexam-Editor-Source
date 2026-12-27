@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-const version = "1.0"
+const version = "1.1"
 
 func configPath() string {
 	d, err := os.UserConfigDir()

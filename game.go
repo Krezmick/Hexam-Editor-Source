@@ -96,6 +96,9 @@ type Game struct {
 	sums    map[string]string
 	banks   map[string]*SoundBank
 	infos   map[string]cachedInfo
+	anims   *animIndex
+	models  []keptModel
+	motions []keptModel // changed animations, with the last ones at the end
 	trees   map[string]*fileTree
 	home    string // name of our folder in the game folder
 	gel     scriptBase
@@ -174,6 +177,7 @@ func (g *Game) follow() (bool, error) {
 	g.sol, g.stamp = b, s
 	g.nameEntries()
 	g.trees = nil
+	g.anims = nil
 	g.learnForeign()
 	return true, nil
 }
@@ -666,7 +670,7 @@ func (m *Mod) content() string {
 		for _, o := range s.Ops {
 			if !o.note {
 				fmt.Fprintf(h, "%q %s ", o.Path, o.Op)
-				if f := m.Files[o.Val]; f != nil && bringsFiles(s.Kind) {
+				if f := m.Files[o.Val]; f != nil && s.brings(o) {
 					fmt.Fprintf(h, "%x\n", sha256.Sum256(f))
 				} else {
 					fmt.Fprintf(h, "%q\n", o.Val)
@@ -720,7 +724,7 @@ func (g *Game) fingerprint() string {
 	if g.st.NoRuntime {
 		h.Write([]byte("no runtime"))
 	}
-	h.Write([]byte("textures 2, shaders 13")) // raised when what is written for the layer, or the layer itself, changes
+	h.Write([]byte("textures 2, models 2, shaders 26")) // raised when what is written for the layer, or the layer itself, changes
 	return hex.EncodeToString(h.Sum(nil))
 }
 
@@ -747,7 +751,9 @@ func (g *Game) target(out map[uint32][]byte) (sol, fonts map[uint32][]byte) {
 		if g.loose[h] != "" {
 			continue
 		}
-		if g.st.Overlay || g.fonts.Has(h) {
+		// The table of the models may be read before Fonts.baf is there, so
+		// models never go into it.
+		if g.fonts.Has(h) || g.st.Overlay && h != headersHash && !isModel(d) {
 			fonts[h] = d
 		} else {
 			sol[h] = d
@@ -769,6 +775,9 @@ func (g *Game) wanted() (*Report, map[uint32][]byte, error) {
 		g.markTexts(out)
 	}
 	g.putBack(out)
+	if err := g.tellHeaders(out); err != nil {
+		return rep, nil, err
+	}
 	return rep, out, nil
 }
 

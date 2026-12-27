@@ -103,6 +103,9 @@ func (e Effect) whole() string {
 	if e.water() {
 		return waterHead + e.Src + waterTail
 	}
+	if e.swarm() {
+		return swarmHead + e.Src + swarmTail
+	}
 	return shaderHead + e.Src
 }
 
@@ -159,9 +162,16 @@ func (e Effect) newer() Effect {
 
 // needs tells the layer what a shader uses: d the depth of the scene, l the
 // place of the light, f a first step in half size, b that this is spread softly
-// and how far (0 to 9), w for water, o on top of it.
+// and how far (0 to 9), w for water, o on top of it, v for wind and s for a
+// swarm, whose numbers follow.
 func (e Effect) needs() string {
 	s, out := remarks.ReplaceAllString(e.Src, " "), ""
+	if e.wind() {
+		return "v"
+	}
+	if e.swarm() {
+		return "s"
+	}
 	if e.water() {
 		out = "d"
 		if asksLight.MatchString(s) {
@@ -206,7 +216,7 @@ func checkShader(title, src string) error {
 		return errors.New("this is not the text of a shader")
 	case strings.Contains(src, "#include"):
 		return errors.New("a shader must be one file, without #include")
-	case !hasMain.MatchString(src) && !(Effect{Src: src}).water():
+	case !hasMain.MatchString(src) && !(Effect{Src: src}).water() && !(Effect{Src: src}).wind() && !(Effect{Src: src}).swarm():
 		return errors.New("a shader needs a function float4 main(float2 uv : TEXCOORD0) : COLOR, or float4 water() : COLOR if it is for water")
 	}
 	return nil
@@ -254,7 +264,7 @@ func oneWater(fx []Effect) []Effect {
 }
 
 // writeEffects can run while the game does; it reads them again by itself.
-func (g *Game) writeEffects(fx []Effect) error {
+func (g *Game) writeEffects(fx []Effect, pictures map[string][]byte) error {
 	var list strings.Builder
 	fx = oneWater(fx)
 	n := min(len(fx), maxEffects)
@@ -268,6 +278,21 @@ func (g *Game) writeEffects(fx []Effect) error {
 		fmt.Fprintf(&list, "%s\t%s", strings.ReplaceAll(f, "/", `\`), e.Title)
 		if u := e.needs(); u != "" {
 			list.WriteString("\t" + u)
+			pic, dds, kinds, front, back := g.wings(e, pictures)
+			if kinds == 0 {
+				front, back = 0.62, -0.62
+			} else if err := writeChanged(g.forge("runtime", filepath.FromSlash(pic)), dds); err != nil {
+				return err
+			}
+			if n := e.numbers(front, back); n != "" {
+				list.WriteString("\t" + n)
+			}
+			if kinds > 0 {
+				fmt.Fprintf(&list, "\t%s\t%d", strings.ReplaceAll(pic, "/", `\`), kinds)
+				if len(e.pictures()) > 0 {
+					list.WriteString("w") // whole insects
+				}
+			}
 		}
 		list.WriteString("\n")
 	}
@@ -275,6 +300,8 @@ func (g *Game) writeEffects(fx []Effect) error {
 		return err
 	}
 	old, _ := filepath.Glob(g.forge("runtime", "shaders", "*.hlsl"))
+	pics, _ := filepath.Glob(g.forge("runtime", "wings", "*.dds"))
+	old = append(old, pics...)
 	for _, p := range old {
 		if !strings.Contains(list.String(), filepath.Base(p)) {
 			os.Remove(p)
@@ -339,8 +366,8 @@ var shineMaps string
 const shinePart = 6
 
 // writeSky tells the layer how to know them, as they are and as mods make them.
-func (g *Game) writeSky(out map[uint32][]byte, shine bool) error {
-	names, kind := make([]string, 0, len(skyParts)), map[string]uint32{}
+func (g *Game) writeSky(out map[uint32][]byte, shine bool, fx []Effect) error {
+	names, kind, named := make([]string, 0, len(skyParts)), map[string]uint32{}, map[string]bool{}
 	for n, k := range skyParts {
 		names, kind[n] = append(names, n), k
 	}
@@ -349,25 +376,68 @@ func (g *Game) writeSky(out map[uint32][]byte, shine bool) error {
 			names, kind[n] = append(names, n), shinePart
 		}
 	}
+	if slices.ContainsFunc(fx, Effect.swarm) {
+		for n, w := range worldSkies {
+			if kind[n] == 0 {
+				names = append(names, n)
+			}
+			kind[n] |= w
+		}
+	}
+	if slices.ContainsFunc(fx, Effect.wind) {
+		leaf := leafRules(fx)
+		all := leafFiles(fx)
+		for _, n := range g.names {
+			all = append(all, n)
+		}
+		for _, n := range all {
+			if n = strings.ToLower(n); strings.HasSuffix(n, ".sqx") && kind[n] == 0 {
+				if k, own := leaf(n); k != 0 {
+					names, kind[n], named[n] = append(names, n), k, own
+				}
+			}
+		}
+	}
 	sort.Strings(names)
 	n, b := 0, []byte("HXT1\x00\x00\x00\x00")
+	var told strings.Builder // what was found, to look up why something does not move
 	for _, name := range names {
 		h := nameHash(name)
 		orig, err := g.entry(h)
 		if err != nil {
 			continue
 		}
-		for _, d := range [][]byte{orig, out[h]} {
-			if t, err := openSqx(d); err == nil {
-				k := t.key()
-				for _, v := range []uint32{k.A, k.B, k.Size, kind[name]} {
-					b = binary.LittleEndian.AppendUint32(b, v)
+		green := kind[name] == leafPart || kind[name] == lowPart
+		for i, d := range [][]byte{orig, out[h]} {
+			t, err := openSqx(d)
+			if err == nil && i == 0 && green {
+				how := "moves"
+				if kind[name] == lowPart {
+					how = "moves a little"
 				}
-				n++
+				if !named[name] && !t.cutOut() {
+					how = "stays still, it has no holes"
+				}
+				fmt.Fprintf(&told, "%s\t%d x %d\t%s\r\n", name, t.W, t.H, how)
+			}
+			if err == nil && (!green || named[name] || t.cutOut()) {
+				for _, k := range t.keys() {
+					for _, v := range []uint32{k.A, k.B, k.Size, kind[name]} {
+						b = binary.LittleEndian.AppendUint32(b, v)
+					}
+					n++
+				}
 			}
 		}
 	}
 	binary.LittleEndian.PutUint32(b[4:], uint32(n))
+	if told.Len() > 0 {
+		if err := writeChanged(g.forge("runtime", "leaves.txt"), []byte(told.String())); err != nil {
+			return err
+		}
+	} else {
+		os.Remove(g.forge("runtime", "leaves.txt"))
+	}
 	return writeChanged(g.forge("runtime", "sky.idx"), b)
 }
 
@@ -451,10 +521,10 @@ func (g *Game) installRuntime(rep *Report, out map[uint32][]byte) (string, error
 		return "", err
 	}
 	shine := slices.ContainsFunc(rep.effects, func(e Effect) bool { return strings.Contains(e.needs(), "m") })
-	if err := g.writeSky(out, shine); err != nil {
+	if err := g.writeSky(out, shine, rep.effects); err != nil {
 		return "", err
 	}
-	if err := g.writeEffects(rep.effects); err != nil {
+	if err := g.writeEffects(rep.effects, rep.pictures); err != nil {
 		return "", err
 	}
 	if err := g.putDLL(); err != nil {
@@ -472,7 +542,7 @@ func (g *Game) removeRuntime() error {
 			return fmt.Errorf("could not remove d3d9.dll. Close the game and try again (%w)", err)
 		}
 	}
-	for _, p := range []string{"textures", "shaders", "textures.idx", "sky.idx", "effects.txt", "debug.txt", "hud.txt"} {
+	for _, p := range []string{"textures", "shaders", "wings", "textures.idx", "sky.idx", "leaves.txt", "effects.txt", "debug.txt", "hud.txt"} {
 		os.RemoveAll(g.forge("runtime", p))
 	}
 	return nil
@@ -600,6 +670,7 @@ type shaderView struct {
 	Mods  []string `json:"mods,omitempty"`
 	Depth bool     `json:"depth"`
 	Water bool     `json:"water"`
+	World bool     `json:"world"` // wind or a swarm: things of the game, and not the picture
 }
 
 // Knob is a line such as "static const float Strength = 0.5; // 0 to 2".
@@ -669,7 +740,7 @@ func (a *App) shaders() any {
 			for _, o := range s.Ops {
 				if s.Kind == "shader" && !o.note {
 					src := string(a.edit.Files[o.Val])
-					mine = append(mine, shaderView{Title: s.Target, Src: src, Knobs: knobs(src), Depth: strings.HasPrefix(Effect{Src: src}.needs(), "d"), Water: Effect{Src: src}.water()})
+					mine = append(mine, shaderView{Title: s.Target, Src: src, Knobs: knobs(src), Depth: strings.HasPrefix(Effect{Src: src}.needs(), "d"), Water: Effect{Src: src}.water(), World: Effect{Src: src}.wind() || Effect{Src: src}.swarm()})
 				}
 			}
 		}
@@ -731,5 +802,5 @@ func (a *App) savedShader() error {
 		return err
 	}
 	rep, _ := compile(a.g, ms)
-	return a.g.writeEffects(rep.effects)
+	return a.g.writeEffects(rep.effects, rep.pictures)
 }

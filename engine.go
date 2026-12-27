@@ -204,7 +204,7 @@ const exeName = "Sudeki.exe"
 
 // patchVersion goes up when a patch changes, so that a program patched by an
 // earlier version is made again.
-const patchVersion = 21
+const patchVersion = 23
 
 // renewPatches does that. It is not urgent, so a running game is no error.
 func (g *Game) renewPatches() {

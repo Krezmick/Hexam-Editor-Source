@@ -225,7 +225,7 @@ func TestPresets(t *testing.T) {
 }
 
 func TestShaderNeeds(t *testing.T) {
-	want := map[string]string{"Ambient occlusion": "df", "God rays": "dlf", "God rays from bright places": "f", "Water": "dlwo", "Realistic water": "dlw", "Bloom": "dfb5", "Surface detail": "d", "Contact shadows": "dlf", "Floor reflections": "df", "Depth of field": "df", "Armour and weapon reflections": "dlmf", "HDR look": "df"}
+	want := map[string]string{"Ambient occlusion": "df", "God rays": "dlf", "God rays from bright places": "f", "Water": "dlwo", "Realistic water": "dlw", "Bloom": "dfb5", "Surface detail": "d", "Contact shadows": "dlf", "Floor reflections": "df", "Depth of field": "df", "Armour and weapon reflections": "dlmf", "HDR look": "df", "Wind in the leaves": "v"}
 	for _, e := range presets() {
 		if e.needs() != want[e.Title] {
 			t.Errorf("%s: %q", e.Title, e.needs())

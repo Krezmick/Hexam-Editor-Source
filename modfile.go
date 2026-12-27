@@ -36,7 +36,7 @@ type Op struct {
 }
 
 type Section struct {
-	Kind   string // data, text, file, sound, shader, script
+	Kind   string // data, text, xml, file, sound, shader, picture, script
 	Target string // entry name, or a pattern such as MON_*.sol
 	Ops    []*Op
 }
@@ -137,8 +137,8 @@ func parseMod(src string) (*Mod, error) {
 			}
 			k, t, ok := strings.Cut(in, " ")
 			k, t = strings.ToLower(k), strings.TrimSpace(t)
-			if !ok || t == "" || (k != "data" && k != "text" && k != "file" && k != "sound" && k != "shader" && k != "script" && k != "xml") {
-				return nil, fail("unknown section [%s]; use [mod], [data NAME], [text NAME], [file NAME], [sound NAME], [shader NAME], [script NAME] or [xml NAME]", in)
+			if !ok || t == "" || (k != "data" && k != "text" && k != "file" && k != "sound" && k != "shader" && k != "script" && k != "picture" && k != "xml" && k != "model" && k != "animation") {
+				return nil, fail("unknown section [%s]; use [mod], [data NAME], [text NAME], [file NAME], [sound NAME], [shader NAME], [picture NAME], [script NAME], [xml NAME], [model NAME] or [animation NAME]", in)
 			}
 			if !seen {
 				return nil, fail("the file must start with a [mod] section")
@@ -191,8 +191,18 @@ func parseMod(src string) (*Mod, error) {
 				o.Was = w
 			}
 		}
-		if (sec.Kind == "file" || sec.Kind == "shader" || sec.Kind == "script") && (key != "from" || op != "=") {
+		if oneFile(sec.Kind) && (key != "from" || op != "=") {
 			return nil, fail("a [%s] section takes one line: from = path/in/the/pack", sec.Kind)
+		}
+		if sec.Kind == "model" {
+			if err := modelOp(key, op); err != nil {
+				return nil, fail("%v", err)
+			}
+		}
+		if sec.Kind == "animation" {
+			if _, err := parseMotionLine(key, op, val); err != nil {
+				return nil, fail("%v", err)
+			}
 		}
 		if sec.Kind == "text" && op != "=" {
 			return nil, fail("texts can only be set with =")
@@ -310,14 +320,14 @@ func (m *Mod) put(kind, target, p, val, was string) {
 func (m *Mod) drop(kind, target, p string) {
 	gone := ""
 	if s := m.section(kind, target, false); s != nil {
-		same := func(o *Op) bool { return o.Path == p || kind == "file" || kind == "shader" || kind == "script" }
+		same := func(o *Op) bool { return o.Path == p || oneFile(kind) }
 		if kind == "sound" { // only the number counts, the name is for people
 			n, _ := waveNo(p)
 			same = func(o *Op) bool { k, err := waveNo(o.Path); return err == nil && k == n }
 		}
 		for i, o := range s.Ops {
 			if !o.note && same(o) {
-				if bringsFiles(kind) {
+				if s.brings(o) {
 					gone = o.Val
 				}
 				s.Ops = append(s.Ops[:i], s.Ops[i+1:]...)
@@ -328,7 +338,7 @@ func (m *Mod) drop(kind, target, p string) {
 	m.prune()
 	for _, s := range m.Sections { // one file can serve several lines
 		for _, o := range s.Ops {
-			if bringsFiles(s.Kind) && o.Val == gone {
+			if s.brings(o) && o.Val == gone {
 				return
 			}
 		}
@@ -336,9 +346,15 @@ func (m *Mod) drop(kind, target, p string) {
 	delete(m.Files, gone)
 }
 
-// bringsFiles tells whether the lines of a section name files in the pack.
-func bringsFiles(kind string) bool {
-	return kind == "file" || kind == "sound" || kind == "shader" || kind == "script"
+// brings tells whether a line of a section names a file in the pack.
+func (s *Section) brings(o *Op) bool {
+	return !o.note && (s.Kind == "sound" || oneFile(s.Kind) || s.Kind == "model" && o.Path == "from" ||
+		s.Kind == "animation" && strings.HasSuffix(strings.ReplaceAll(o.Path, " ", ""), ">from"))
+}
+
+// oneFile tells whether a section is one file of the pack as a whole.
+func oneFile(kind string) bool {
+	return kind == "file" || kind == "shader" || kind == "script" || kind == "picture"
 }
 
 func (m *Mod) prune() {
@@ -434,11 +450,9 @@ func decodeMod(data []byte) (*Mod, error) {
 	}
 	want := map[string]bool{}
 	for _, s := range m.Sections {
-		if bringsFiles(s.Kind) {
-			for _, o := range s.Ops {
-				if !o.note {
-					want[o.Val] = true
-				}
+		for _, o := range s.Ops {
+			if s.brings(o) {
+				want[o.Val] = true
 			}
 		}
 	}

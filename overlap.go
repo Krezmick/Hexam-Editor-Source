@@ -233,6 +233,12 @@ func (a *App) spotViews(in []*Overlap) []spotView {
 			v.Title, v.What, v.Was = "Sound "+o.Path, strings.TrimSuffix(o.Where, filepath.Ext(o.Where)), ""
 		case "shader":
 			v.Title, v.What, v.Was = "Shader "+o.Where, "The whole shader", ""
+		case "picture":
+			v.Title, v.What, v.Was = "Picture "+o.Where, "The whole picture", ""
+		case "model":
+			v.Title, v.What, v.Was = "Model "+o.Where, "The shape", ""
+		case "animation":
+			v.Title, v.What, v.Was = "Animations of "+strings.TrimSuffix(o.Where, filepath.Ext(o.Where)), o.Path, ""
 		case "script":
 			v.Title, v.What, v.Was = headOf(o.Where), "The whole script function", ""
 		case "file":
@@ -245,6 +251,12 @@ func (a *App) spotViews(in []*Overlap) []spotView {
 				x.Value = "changes single values in it"
 			case o.Kind == "sound":
 				x.Value = "its own sound"
+			case o.Kind == "picture":
+				x.Value = "its own picture"
+			case o.Kind == "model":
+				x.Value = "its own shape"
+			case o.Kind == "animation" && strings.HasSuffix(o.Path, "from"):
+				x.Value = "its own movement"
 			case o.Kind == "shader":
 				x.Value = "its own shader"
 			case o.Kind == "script":

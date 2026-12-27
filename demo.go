@@ -178,7 +178,7 @@ func demoData() (sol, fonts []byte) {
 			loot.Kids = append(loot.Kids, grp(fmt.Sprintf("Element%d", i), vI("Item ID", demoItemID(6+i)), vI("Chance of being picked", 30-10*i), vI("Min Story Block", 0), vI("Max Story Block", 99)))
 		}
 		files = append(files, [2]any{m.f, buildTagged(demoEntity("Monster", m.f, grp("Group", demoStats("Demo foe", 0, m.lvl, m.hp, 0, m.xp, m.pow, 0),
-			grp("CAiUnit", vF("Threat", 0.5), grp("AI Attack Style", vF("Range", 6), vF("Counter chance", 0.2), vF("Repost chance", 0.1))),
+			demoMind(m.lvl > 15),
 			grp("CStatusEffectManager", grp("Status Effect Immunities", vB("poison", false), vB("slow", false), vB("freeze", m.lvl > 15))),
 			grp("CCombat", grp("Treasure", grp("Treasure", loot))),
 			grp("CCharacterWeapon", vI("Base Weapon Damage", m.wd), vI("Random Weapon Damage", m.wr)),
@@ -238,4 +238,31 @@ func writeDemo(dir string) error {
 		}
 	}
 	return nil
+}
+
+// demoMind is a list of behaviours like those the monsters of the game have.
+func demoMind(tough bool) *Node {
+	g := grp("CAiUnit", vF("Threat", 0.5), grp("AI Attack Style", vF("Range", 6), vF("Counter chance", 0.2), vF("Repost chance", 0.1)))
+	g.Kids = append(g.Kids, vE("AI state machine type", map[bool]string{true: "Weighted Max", false: "Weighted Random"}[tough])...)
+	n := 0
+	add := func(kind string, weight, timeout, cooldown float64, more ...*Node) {
+		s := grp(fmt.Sprintf("[%d]", n))
+		s.Kids = append(s.Kids, vE("State Name", kind)...)
+		s.Kids = append(s.Kids, vT("Name", kind), vF("Weight", weight), vF("Fallthrough chance", 0), vF("Timeout", timeout), vF("Cooldown", cooldown))
+		s.Kids = append(s.Kids, more...)
+		g.Kids = append(g.Kids, s)
+		n++
+	}
+	limit := 2
+	if tough {
+		limit = -1
+	}
+	add("IdleWait", 1, 0, 0, append(vE("Target mode", "Highest Threat"), vF("Attack range", 25), vI("Max attackers on target", limit), vI("Max ranged attackers on target", 1), vB("Ignore lead PC?", false))...)
+	add("AwareCloseIn", 1.5, 3, 0, append([]*Node{vF("Offset", 2.5)}, vE("Evict mode", "Weakest")...)...)
+	add("AwareWatchCombat", 1, 3, 2)
+	add("CombatMeleeAttack", 1.2, 0, 1, vI("Attack combo", 0), vF("Min offset", 0), vF("Max offset", 2.5), vB("Fix facing", true))
+	add("CombatMeleeAttack", 0.7, 0, 2, vI("Attack combo", 2), vF("Min offset", 0), vF("Max offset", 2.5), vB("Fix facing", true))
+	add("CombatOnGuard", 0.5, 1, 0, vF("Guard offset", 2.6))
+	add("CombatBackOff", 0.4, 1, 4, vF("Min offset", 2), vF("Max offset", 5))
+	return g
 }

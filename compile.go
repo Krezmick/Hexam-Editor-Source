@@ -10,6 +10,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"os"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -37,6 +38,7 @@ type Report struct {
 	whole     map[uint32]string         // name of the mod that replaced a file
 	pics      map[uint32][]byte         // pictures for textures, as the mods bring them
 	effects   []Effect
+	pictures  map[string][]byte // for the shaders of swarms, by name in small letters
 	scripts   []Script
 	note      string // something to know after installing
 }
@@ -47,6 +49,7 @@ type work struct {
 	bank   *StringBank
 	xml    *xmlDoc
 	raw    []byte
+	moves  []motionLine    // changes of animations, which come last
 	by     string          // key of the mod that replaced the whole entry
 	mods   map[string]bool // every mod that changed something here
 	spots  map[string]*Overlap
@@ -80,6 +83,8 @@ func compileWith(g *Game, mods []*Mod, choices map[string]string) (*Report, map[
 	rep.sounds, rep.pics = map[string]map[int][]byte{}, map[uint32][]byte{}
 	fxSpots := map[string]*Overlap{}
 	soundSpots := map[string]*Overlap{}
+	models := map[uint32][]byte{}
+	sets := map[uint32]*homSet{}
 	var spots []*Overlap
 	names := map[string]string{}
 	for _, m := range mods {
@@ -118,7 +123,7 @@ func compileWith(g *Game, mods []*Mod, choices map[string]string) (*Report, map[
 			where := s.Target
 			fail := func(o *Op, f string, a ...any) {
 				w := where
-				if o != nil && o.Path != "" && s.Kind != "file" && s.Kind != "shader" && s.Kind != "script" {
+				if o != nil && o.Path != "" && !oneFile(s.Kind) {
 					w += ": " + o.Path
 				}
 				rep.Errors = append(rep.Errors, Issue{m.Name, w, fmt.Sprintf(f, a...)})
@@ -190,10 +195,106 @@ func compileWith(g *Game, mods []*Mod, choices map[string]string) (*Report, map[
 					}
 					*w = *newWork()
 					w.raw, w.by = d, m.key()
+					delete(models, h)
+					delete(sets, h)
 					if delete(rep.pics, h); pic != nil {
 						rep.pics[h] = pic
 					}
 					w.mods[m.key()] = true
+				}
+			case "model":
+				h, err := entryHash(s.Target)
+				if err == nil && !g.has(h) {
+					err = fmt.Errorf("the game has no model named %s", s.Target)
+				}
+				if err != nil {
+					if g.other() {
+						rep.Warnings = append(rep.Warnings, Issue{m.Name, where, "this edition of the game has no such model, so it is left out"})
+					} else {
+						fail(nil, "%v", err)
+					}
+					continue
+				}
+				w := get(h)
+				if models[h] == nil { // what the first of these sections meets
+					if models[h], err = data(h, w); err != nil {
+						fail(nil, "%v", err)
+						continue
+					}
+				}
+				id := "model " + g.nameOf(h)
+				x := fxSpots[id]
+				if x == nil {
+					x = &Overlap{Kind: "model", Where: g.nameOf(h)}
+					fxSpots[id] = x
+					spots = append(spots, x)
+				}
+				d, notes, err := g.remodelled(models[h], s, m.Files)
+				if err != nil {
+					fail(nil, "%v", err)
+					continue
+				}
+				if !x.set(m, "file", "", "", modelSum(s, m.Files), choices) {
+					continue
+				}
+				for _, n := range notes {
+					rep.Warnings = append(rep.Warnings, Issue{m.Name, where, n})
+				}
+				w.raw, w.by = d, m.key()
+				w.mods[m.key()] = true
+			case "animation":
+				h, err := entryHash(s.Target)
+				if err == nil && !g.has(h) {
+					err = fmt.Errorf("the game has no animations named %s", s.Target)
+				}
+				w := (*work)(nil)
+				if err == nil {
+					if w = get(h); sets[h] == nil {
+						var d []byte
+						if d, err = data(h, w); err == nil {
+							sets[h], err = parseAnim(d)
+						}
+					}
+				}
+				if err != nil {
+					if g.other() {
+						rep.Warnings = append(rep.Warnings, Issue{m.Name, where, "this edition of the game has no such animations, so they are left out"})
+					} else {
+						fail(nil, "%v", err)
+					}
+					continue
+				}
+				for _, o := range s.Ops {
+					if o.note {
+						continue
+					}
+					l, err := parseMotionLine(o.Path, o.Op, o.Val)
+					value := o.Val
+					if err == nil && l.what == "from" {
+						if l.clip = m.Files[o.Val]; l.clip == nil {
+							err = fmt.Errorf("the mod does not contain %s", o.Val)
+						}
+						sum := sha256.Sum256(l.clip)
+						value = hex.EncodeToString(sum[:8])
+					}
+					if err == nil {
+						err = sets[h].check(l)
+					}
+					if err != nil {
+						if g.other() {
+							warn(o, "%v, so it is left out", err)
+						} else {
+							fail(o, "%v", err)
+						}
+						continue
+					}
+					w.mods[m.key()] = true
+					rep.Values++
+					if !w.spot("animation", g.nameOf(h), o.Path).set(m, "=", o.Val, "", value, choices) {
+						continue
+					}
+					w.moves = slices.DeleteFunc(w.moves, func(x motionLine) bool { return x.key == o.Path })
+					w.moves = append(w.moves, l)
 				}
 			case "shader":
 				for _, o := range s.Ops {
@@ -219,6 +320,31 @@ func compileWith(g *Game, mods []*Mod, choices map[string]string) (*Report, map[
 					sum := sha256.Sum256(d)
 					if x.set(m, "file", o.Val, "", hex.EncodeToString(sum[:8]), choices) {
 						rep.putEffect(Effect{s.Target, string(d)})
+					}
+				}
+			case "picture":
+				for _, o := range s.Ops {
+					if o.note {
+						continue
+					}
+					d := m.Files[o.Val]
+					if im, err := readPicture(d); err != nil || max(im.Rect.Dx(), im.Rect.Dy()) > 4096 {
+						fail(o, "%s is not a PNG or DDS picture of up to 4096 pixels", o.Val)
+						continue
+					}
+					id := "picture " + strings.ToLower(s.Target)
+					x := fxSpots[id]
+					if x == nil {
+						x = &Overlap{Kind: "picture", Where: s.Target}
+						fxSpots[id] = x
+						spots = append(spots, x)
+					}
+					sum := sha256.Sum256(d)
+					if x.set(m, "file", o.Val, "", hex.EncodeToString(sum[:8]), choices) {
+						if rep.pictures == nil {
+							rep.pictures = map[string][]byte{}
+						}
+						rep.pictures[strings.ToLower(s.Target)] = d
 					}
 				}
 			case "script":
@@ -506,6 +632,23 @@ func compileWith(g *Game, mods []*Mod, choices map[string]string) (*Report, map[
 			rep.Errors = append(rep.Errors, Issue{"", g.nameOf(h), err.Error()})
 			continue
 		}
+		if len(w.moves) > 0 {
+			d, err := data(h, w)
+			if err == nil {
+				d, err = g.moved(d, w.moves)
+			}
+			if err != nil {
+				var who []string
+				for _, m := range mods {
+					if w.mods[m.key()] {
+						who = append(who, m.Name)
+					}
+				}
+				rep.Errors = append(rep.Errors, Issue{strings.Join(who, ", "), g.nameOf(h), err.Error()})
+				continue
+			}
+			w.raw = d
+		}
 		if w.raw == nil {
 			continue
 		}
@@ -567,6 +710,19 @@ func compileWith(g *Game, mods []*Mod, choices map[string]string) (*Report, map[
 				}
 			}
 			rep.Shared = append(rep.Shared, x)
+		}
+	}
+	for _, e := range rep.effects {
+		of := ""
+		for _, t := range fxSpots[strings.ToLower(e.Title)].Touches {
+			if !t.Lost {
+				of = t.Mod
+			}
+		}
+		for _, n := range e.pictures() {
+			if rep.pictures[strings.ToLower(n)] == nil {
+				rep.Warnings = append(rep.Warnings, Issue{of, e.Title, "no mod in use has the picture " + n + " that this shader wants"})
+			}
 		}
 	}
 	rep.spots = spots

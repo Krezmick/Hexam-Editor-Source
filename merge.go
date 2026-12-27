@@ -8,6 +8,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"maps"
 	"path"
 	"strings"
 )
@@ -38,7 +39,7 @@ func mergeMods(g *Game, mods []*Mod, choices map[string]string, name string) (*M
 		for _, s := range m.Sections {
 			from := "# From " + strings.Join(strings.Fields(m.Name), " ")
 			target := s.Target
-			if s.Kind != "sound" && s.Kind != "shader" && s.Kind != "script" && !strings.ContainsAny(target, "*?") {
+			if s.Kind != "sound" && s.Kind != "shader" && s.Kind != "script" && s.Kind != "picture" && !strings.ContainsAny(target, "*?") {
 				h, err := entryHash(target)
 				if err != nil {
 					return nil, rep, err
@@ -55,12 +56,13 @@ func mergeMods(g *Game, mods []*Mod, choices map[string]string, name string) (*M
 						last = x.Note
 					}
 				}
-				if last != from && s.Kind != "file" && s.Kind != "shader" && s.Kind != "script" {
+				if last != from && !oneFile(s.Kind) {
 					t.Ops = append(t.Ops, &Op{Note: from, note: true})
 				}
 				c := *o
 				t.Ops = append(t.Ops, &c)
 			}
+			begun := false
 			for _, o := range s.Ops {
 				if o.note {
 					continue
@@ -68,7 +70,7 @@ func mergeMods(g *Game, mods []*Mod, choices map[string]string, name string) (*M
 				o := *o
 				p := &Overlap{Kind: s.Kind, Where: target, Path: o.Path}
 				switch s.Kind {
-				case "sound", "file", "shader", "script":
+				case "sound", "file", "shader", "picture", "script":
 					if p.Path = ""; s.Kind == "sound" {
 						n, err := waveNo(o.Path)
 						if err != nil {
@@ -83,9 +85,30 @@ func mergeMods(g *Game, mods []*Mod, choices map[string]string, name string) (*M
 						out.dropSection("data", target)
 						out.dropSection("text", target)
 						out.dropSection("xml", target)
+						out.dropSection("model", target)
+						out.dropSection("animation", target)
 					}
 					out.drop(s.Kind, target, o.Path)
 					o.Val = out.takeFile(o.Val, m.Files[o.Val])
+				case "animation":
+					if lost[m.key()+"|"+p.Key()] {
+						continue
+					}
+					out.drop(s.Kind, target, o.Path)
+					if s.brings(&o) {
+						o.Val = out.takeFile(o.Val, m.Files[o.Val])
+					}
+				case "model": // all of it belongs together
+					if p.Path = ""; lost[m.key()+"|"+p.Key()] {
+						continue
+					}
+					if !begun {
+						begun = true
+						out.dropSection("model", target)
+					}
+					if s.brings(&o) {
+						o.Val = out.takeFile(o.Val, m.Files[o.Val])
+					}
 				default:
 					if !strings.Contains(o.Path, "*") || strings.Contains(o.Path, `\*`) {
 						if s.Kind == "data" {
@@ -112,7 +135,7 @@ func mergeMods(g *Game, mods []*Mod, choices map[string]string, name string) (*M
 		if len(r.Errors) > 0 {
 			return nil, rep, fmt.Errorf("the merged mod does not work: %s: %s", r.Errors[0].Where, r.Errors[0].Message)
 		}
-		same := sameSounds(rep.sounds, r.sounds) && fmt.Sprint(rep.effects) == fmt.Sprint(r.effects) && sameScripts(rep.scripts, r.scripts)
+		same := sameSounds(rep.sounds, r.sounds) && fmt.Sprint(rep.effects) == fmt.Sprint(r.effects) && maps.EqualFunc(rep.pictures, r.pictures, bytes.Equal) && sameScripts(rep.scripts, r.scripts)
 		all := map[uint32]bool{}
 		for h := range want {
 			all[h] = true
@@ -149,7 +172,7 @@ func mergeMods(g *Game, mods []*Mod, choices map[string]string, name string) (*M
 				}
 				continue
 			}
-			for _, k := range []string{"data", "text", "xml", "file"} {
+			for _, k := range []string{"data", "text", "xml", "file", "model", "animation"} {
 				out.dropSection(k, n)
 			}
 			fn := out.takeFile("files/"+safeName(n), w)
@@ -237,7 +260,7 @@ func (m *Mod) tidy() {
 				continue
 			}
 			keep = append(keep, o)
-			if bringsFiles(s.Kind) {
+			if s.brings(o) {
 				used[o.Val] = true
 			}
 		}

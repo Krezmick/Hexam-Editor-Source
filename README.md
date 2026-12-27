@@ -20,11 +20,16 @@ The full source code is included.
 `go build -ldflags "-H windowsgui -s -w" -o HexamEditor.exe .` with Go 1.24 or
 later. There are no other dependencies. `go test .` runs the tests. Set
 `SUDEKI_EXE` to the path of `Sudeki.exe` to test the program changes as well,
+and `SUDEKI_SAVE` to the path of a `sudeki.fish` to test the save editor with it,
+and `SUDEKI_SOUND` to a folder with `.xwb` files to test the sounds, and `MODELS` to one with
+`.hom` files to test the models.
+`runtime/build.sh` builds `d3d9.dll` with MinGW-w64, and `runtime/test.py` tests it.
+`HexamEditor.exe -demo C:\some\folder` opens a small made-up data set.
 
 ## Good to know
 
 - Texts can only use characters that the game's fonts contain.
-- Models, animations, and world levels cannot be edited here. A
+- World levels cannot be edited here, and models only in their shape. A
   changed file of any kind can still be carried in a pack.
 
 ## What is changed in the game folder
@@ -152,7 +157,9 @@ life, map and quick slots with their texts. Each corner of the picture grows or 
 are never changed, and while the game is stopped by a menu everything has its original size. Boxes with text that lie across the middle, such as what a sign says or the name of an area,
 keep their size and place as a whole, and are shown even while the HUD is hidden. Something small that
 reaches from a corner into the middle, such as a damage number, can be cut at the edge between them while
-the size is not the original. Both
+the size is not the original. The quick menu with the text below it gets
+smaller as one piece, at the middle of the left side. There is no room for a larger one beside the heroes,
+so while it is open a HUD above 100 percent has its original size. Both
 need the runtime layer (`d3d9.dll`), which comes and goes with them. Once it is
 running, a new choice counts within a second, without a new start.
 
@@ -290,6 +297,38 @@ things.
 Only one water shader runs, the last in the list, so you can add *Realistic water* below
 *Water* to compare: remove it, and the other one is back.
 `SudekiMods\runtime\log.txt` says "water found" once it has drawn some.
+
+*Wind in the leaves* moves the leaves, blossoms, bushes, flowers and vines of the game, each
+leaf a little by itself, with gusts that come and go. It knows them by the names of their
+textures. If something should move that does not, find its texture under *Textures* and write its
+name behind `// Also:` in the shader; behind `// Not:` goes what should keep still. Then apply
+and start the game again. What grows on the ground or on walls, such as
+flowers, bushes, ivy and long grass, moves less than the leaves of trees. `SudekiMods\runtime\leaves.txt` lists
+the textures that were found, and `log.txt` says
+`wind: leaves move` once the first are in view, and `wind: the shadows of the leaves move with them`
+once their shadows are drawn.
+
+A shader with a function `float4 swarm()` paints small things that fly around the heroes, such
+as butterflies. It paints one wing: `At.x` goes from the body (0) to the tip (1), `At.y` from the
+front to the back, `Body` is 1 for the body between the wings, and `Seed` is another number from
+0 to 1 for each of them. It returns the colour and how much it covers; `Glow` from 0 to 1 makes it
+brighter than its surroundings. Numbers with these names say how they fly: `Count` (up to 64),
+`Size` in cm, `Speed`, `Radius`, `Low` and `High` in metres, `Flap` in beats a second, `World`
+(0 both worlds, 1 the bright one, 2 the dark one) and `Indoors`. Up to eight swarms can be used.
+`Swing` and `Raise` say how far the wings beat and how high they are held, `Flutter` how much they
+tumble about (0 straight, 1 like a butterfly).
+The mod *Butterflies and moths* is made of two such shaders.
+
+A line `// Wings of: NAME.hom, OTHER.hom` in such a shader names butterflies of the game. When
+you apply, their wings are read from your own game files, and `Wing(At)` gives them to the
+shader; `Kinds()` says how many were found, or 0.
+
+They can also have pictures of your own. A line `// Pictures: Red bug, Blue bug` names up to eight
+`[picture NAME]` sections of the mod, each a PNG or DDS file in the pack (see MOD-FORMAT.md). A
+picture shows the whole insect from above on a see-through ground, the head up and the body in the
+middle. `Place()` is where in it the piece is that is painted, `Insect(at)` reads it there, `Which()`
+is the number of the picture, from 0, and `Side` is -1 for the left wing and 1 for the right one.
+*Custom Flying Critters* is such a mod: to use other pictures, change the files in the pack.
 
 A shader for water has a function `float4 water() : COLOR` instead of `main`. It can
 use `Place` (in the world), `Normal`, `Eye` (the way to the eye), `At` (on the
@@ -539,7 +578,52 @@ Maps, Textures, Sounds, XML files and All files are shown as folders. The game's
 have none, so the folders are made from the names: `SUI_Monster_Grotesque.sqx`
 is in Textures, Menus (SUI), Monster. Search looks through the open folder and
 everything below it.
-and `SUDEKI_SAVE` to the path of a `sudeki.fish` to test the save editor with it,
-and `SUDEKI_SOUND` to a folder with `.xwb` files to test the sounds.
-`runtime/build.sh` builds `d3d9.dll` with MinGW-w64, and `runtime/test.py` tests it.
-`HexamEditor.exe -demo C:\some\folder` opens a small made-up data set.
+
+Under *All files*, **Save original file** saves a file as the game has it, without the
+changes of mods. For an animation table (`.ani`), **Save with its animations** makes a zip of
+the table, the animations it names and the models of that name, to look at them elsewhere.
+These files belong to the game, so do not pass them on.
+
+**Animations.** Game data > Animations lists every animation in the game's archive, character
+by character, and plays it on the character's own model. Choose the character at the top, and
+their outfit above the picture. Drag to turn the view, use the wheel to come closer, and
+double-click to go back. The marks on the time line are what happens at that moment: footsteps
+(grey), sounds (violet) and hits or other events (gold). Below is when the game plays it, with
+a link to the table where its speed, blending and use can be changed. The page shows the
+movements and the model as your mod has them.
+
+**Changing skeletons and animations.** The size and the place of a bone are part of the animations and
+not of the model, so both are changed under the character on the Animations page:
+
+- *Whole character* makes somebody smaller or larger, with clothes and weapons. The distance that they
+  walk, jump and climb stays the same, as levels are built for it.
+- *Bone* turns, moves or sizes a bone, or changes its distance to the one it hangs on. A click on a
+  joint in the picture chooses it. *In all animations* gives a character other proportions; the
+  models need no change. *In this animation* changes only the one that is shown.
+- *At this moment* sets a mark on the time line. The bone goes gently from one mark to the next.
+- *Save for Blender* gives a `.glb` with the model, its textures and this one animation. Set 30 pictures
+  a second in Blender before you import it. *Bring in a changed animation* compares each bone with the
+  game's own and keeps only what moves in another way. It can be longer or shorter.
+
+An animation can be replaced, but none can be added to the game's list, and no bones can be added to a
+skeleton. Which animation is played when is set in the character's `.ani` file.
+
+**Models.** Game data > Models shows people, monsters, weapons, items and effects. What you can do:
+
+- *Make parts larger or move them.* Choose a part, such as the neck, and its size. With *With all that
+  hangs on it* the head goes along. The part is shown in blue-green.
+- *Swap with another model* of the game. Weapons go well with weapons; people need the same skeleton.
+- *Save for Blender* gives a `.glb` file with the skeleton and the textures. Change it, export it as
+  glTF Binary (`.glb`) and use *Bring in a changed shape*. Points can be added and taken away. The
+  names of the materials say which texture goes where (`m0`, `m1`, ...), those of the bones what
+  moves it (`b0`, `b1`, ...). Something without bones moves with what is closest to it.
+
+Each point can follow two bones, and a part of a model can have 65,535 points. Faces that move, bones
+and materials stay those of the game. A mod keeps the shape only, without the pictures. Files that
+Blender saves are compared with the original, and what is the same stays exactly as it was.
+
+**Behaviour.** Game data > Behaviour shows how each monster, boss, companion and ally decides what to do:
+its list of behaviours, how often each is chosen, how long it lasts, how long it rests, and from what
+distance. Read from the program: one that rests or is passed over by chance is left out, and of the
+others *Weighted Random* draws one by its share, *Weighted Max* takes the largest. The ready-made
+changes at the top do this for one, all enemies, or bosses too, and can be taken back.
