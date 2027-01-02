@@ -41,7 +41,7 @@ async function refresh() {
   const r = await fetch("/api/state");
   if (r.status === 403) throw new Error((await r.text()).trim());
   S = await r.json();
-  $("#version").textContent = "Version " + S.version;
+  $("#version").textContent = "Version " + S.version + (S.layer ? ", layer " + S.layer : "");
   const ready = !!S.dir;
   $("#bar").style.visibility = ready ? "" : "hidden";
   document.querySelectorAll("#rail [data-page]").forEach(b => { b.disabled = !ready; ready && b.dataset.page === page ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); });
@@ -52,7 +52,7 @@ async function refresh() {
   sel.replaceChildren(...(S.editing ? [] : [el("option", { value: "" }, "No mod chosen")]), ...S.mods.filter(m => !m.error).map(m => el("option", { value: m.id }, m.name)));
   sel.value = S.editing;
   $("#apply").disabled = !S.pending;
-  $("#barNote").textContent = S.editingOff ? "This mod is switched off, so its changes stay out of the game. Tick it on the Mods page." : S.testing ? "Test running: every text in the game should start with a star" : S.replaced ? "The game's files were replaced. Apply again to bring your mods back." : S.pending ? "Changes not in the game yet" : S.applied ? "The game is up to date" : "The game is unmodified";
+  $("#barNote").textContent = S.editingOff ? "This mod is switched off, so its changes stay out of the game. Tick it on the Mods page." : S.testing ? "Test running: every text in the game should start with a star" : S.oldLayer ? `The game still has layer ${S.oldLayer}, this program brings ${S.layer}. Apply to put it in.` : S.replaced ? "The game's files were replaced. Apply again to bring your mods back." : S.pending ? "Changes not in the game yet" : S.applied ? "The game is up to date" : "The game is unmodified";
 }
 
 /* ------------------------------------------- the original to compare with */
@@ -581,6 +581,7 @@ function modsPage() {
       toast(r.already ? `This mod is already in your list as \u201C${r.name}\u201D` : `${r.name} ${r.replaced ? "replaces the earlier version" : "added"} with ${r.changes} ${r.changes === 1 ? "change" : "changes"}`);
       if (!r.already && (r.risks || r.poses)) await allow(r);
     }
+    Object.assign(find, { q: "", use: "", kind: "", hits: null }); // what was added is to be seen
     await refresh(); modsPage();
   });
   const again = async () => { await refresh(); modsPage(); };
@@ -596,16 +597,20 @@ function modsPage() {
       el("label", {}, el("input", { type: "checkbox", checked: S.overlay, onchange: guard(async e => { await call("method", { On: e.target.checked }); await refresh(); toast("Press Apply to game to use this"); }) }), " Put changes into Fonts.baf instead of SOLData.baf")), null, null, true);
     again();
   });
-  const move = guard(async (i, by) => {
-    const o = S.mods.map(m => m.id); [o[i], o[i + by]] = [o[i + by], o[i]];
+  /* past the next one that is shown, which is the next one of all without a search */
+  const rows = () => [...list.querySelectorAll(".mod:not([hidden])")].map(e => e.dataset.id);
+  const move = guard(async (id, by) => {
+    const l = rows(), to = l[l.indexOf(id) + by], o = S.mods.map(m => m.id).filter(x => x !== id);
+    if (!to) return;
+    o.splice(o.indexOf(to) + (by > 0 ? 1 : 0), 0, id);
     await call("order", { Order: o }); again();
   });
-  S.mods.forEach((m, i) => {
+  S.mods.forEach(m => {
     const on = el("input", { type: "checkbox", checked: m.enabled, "aria-label": "Use " + m.name, onchange: guard(async () => { await call("enable", { ID: m.id, On: on.checked }); again(); }) });
     list.append(el("div.mod" + (m.enabled ? "" : ".off"), { "data-id": m.id },
-      el("div.ord", {}, el("button", { title: "Move up", "aria-label": "Move up", disabled: i === 0, onclick: () => move(i, -1) }, "\u25B2"), el("button", { title: "Move down", "aria-label": "Move down", disabled: i === S.mods.length - 1, onclick: () => move(i, 1) }, "\u25BC")),
+      el("div.ord", {}, el("button", { title: "Move up", "aria-label": "Move up", onclick: () => move(m.id, -1) }, "\u25B2"), el("button", { title: "Move down", "aria-label": "Move down", onclick: () => move(m.id, 1) }, "\u25BC")),
       on,
-      el("div", {}, el("h3", {}, m.name), m.error ? el("p.err", {}, m.error) : el("p", {}, `${m.needs ? (m.changes ? plural(m.changes, "change") + " and a" : "A") + " change to the game program" : plural(m.changes, "change")}, ${size(m.bytes)}${m.author ? ", by " + m.author : ""}${m.version ? ", version " + m.version : ""}`), m.description && el("p", {}, m.description), m.risks && el("p.note", {}, "Contains " + m.risks.map(x => x.split(",")[0]).join(" and ") + "."), el("p.clash", { hidden: true }), m.same && el("p.err", {}, `Does exactly the same as \u201C${m.same}\u201D above. You can remove one of them.`)),
+      el("div", {}, el("h3", {}, m.name), m.error ? el("p.err", {}, m.error) : el("p", {}, `${m.needs ? (m.changes ? plural(m.changes, "change") + " and a" : "A") + " change to the game program" : plural(m.changes, "change")}, ${size(m.bytes)}${m.author ? ", by " + m.author : ""}${m.version ? ", version " + m.version : ""}`), m.description && el("p", {}, m.description), m.risks && el("p.note", {}, "Contains " + m.risks.map(x => x.split(",")[0]).join(" and ") + "."), el("p.found", { hidden: true }), el("p.clash", { hidden: true }), m.same && el("p.err", {}, `Does exactly the same as \u201C${m.same}\u201D above. You can remove one of them.`)),
       el("div.acts", {}, !m.error && el("button.link", { onclick: guard(async () => { await call("editMod", { ID: m.id }); page = "data"; await refresh(); show(); }) }, "Edit values"),
         !m.error && el("button.link", { onclick: () => modInfo(m, again) }, "Details"),
         !m.error && el("button.link", { onclick: guard(() => source(m, again)) }, "View as text"),
@@ -613,6 +618,7 @@ function modsPage() {
         el("button.link.danger", { onclick: async () => { if (await dialog("Remove " + m.name + "?", el("p", {}, "It leaves the game the next time you apply. The file is deleted when you close the editor."), "Remove mod", () => call("deleteMod", { ID: m.id }))) again(); } }, "Remove"))));
   });
   if (!S.mods.length) list.append(el("p", { style: "padding:22px" }, "No mods yet. Create one, start from quick balance, or drop a .sudekimod file here."));
+  const finder = modFinder(list);
   const clash = checker(rep), full = r => { clash(r); rep.scrollIntoView({ behavior: "smooth", block: "start" }); };
   const bar = el("div.report.warn.bar", { id: "clashBar", hidden: true, role: "status" }, el("b"), el("button.main", { type: "button", onclick: async () => { await clash.fix(); rep.scrollIntoView({ behavior: "smooth", block: "start" }); } }, "Quick fix"), el("button.link", { type: "button", onclick: guard(async () => full(await call("check"))) }, "Show them"));
   $("#page").replaceChildren(
@@ -621,7 +627,7 @@ function modsPage() {
       el("button.plain", { onclick: () => convert(again) }, "Convert a .baf mod"),
       el("button.plain", { onclick: () => mergeDialog(again) }, "Merge mods")),
     el("p.note", { style: "margin-bottom:12px" }, "When two mods set the same value, the lower one wins, unless you choose otherwise under Check for conflicts."),
-    bar, list,
+    bar, finder, list,
     el("div.tools.gap", {}, el("button.plain", { onclick: guard(async () => { clash(await call("check")); }) }, "Check for conflicts"), el("button.plain", { onclick: check }, "Changes not showing?"),
       S.applied && el("button.plain", { onclick: guard(async () => { await call("restore"); toast("The original game data is back"); again(); }) }, "Remove all mods from the game"),
       el("button.link", { onclick: guard(() => call("showMods")) }, "Open the mods folder")), rep);
@@ -630,6 +636,44 @@ function modsPage() {
   pg.ondragover = e => { e.preventDefault(); if (page === "mods") pg.classList.add("drop"); };
   pg.ondragleave = () => pg.classList.remove("drop");
   pg.ondrop = e => { e.preventDefault(); pg.classList.remove("drop"); if (page === "mods") take([...e.dataTransfer.files]); };
+}
+/* The search over the list. It stays as it is while the page is drawn anew. */
+const find = { q: "", use: "", kind: "", hits: null, n: 0 };
+const KINDS = { values: "Values", texts: "Texts", textures: "Textures", models: "Models", animations: "Animations", sounds: "Sounds", shaders: "Shaders", scripts: "Scripts", files: "Whole files", program: "Changes to the game program" };
+function modFinder(list) {
+  const has = Object.keys(KINDS).filter(k => S.mods.some(m => (m.holds || []).includes(k)));
+  if (!has.includes(find.kind)) find.kind = "";
+  if (S.mods.length < 2) Object.assign(find, { q: "", use: "", kind: "", hits: null });
+  const said = el("span.note", { role: "status" }), none = el("p", { hidden: true, style: "padding:22px" });
+  const clear = el("button.link", { type: "button", onclick: () => { Object.assign(find, { q: "", use: "", kind: "", hits: null }); q.value = use.value = kind.value = ""; find.n++; draw(); q.focus(); } }, "Show all");
+  const draw = () => {
+    let n = 0;
+    list.querySelectorAll(".mod[data-id]").forEach(e => {
+      const m = S.mods.find(x => x.id === e.dataset.id), hit = find.hits && find.hits[m.id], p = e.querySelector(".found");
+      e.hidden = !!(find.hits && !hit || find.use && (find.use === "on") !== m.enabled || find.kind && !(m.holds || []).includes(find.kind));
+      p.hidden = !hit || !hit.n;
+      if (!p.hidden) p.textContent = "Changes " + hit.first.map(x => x.title + (x.what ? ": " + x.what : "")).join("; ") + (hit.n > hit.first.length ? `; and ${hit.n - hit.first.length} more` : "");
+      n += !e.hidden;
+    });
+    const l = list.querySelectorAll(".mod:not([hidden])");
+    l.forEach((e, i) => { const [up, down] = e.querySelectorAll(".ord button"); up.disabled = i === 0; down.disabled = i === l.length - 1; });
+    const any = !!(find.hits || find.use || find.kind);
+    said.textContent = any ? `${n} of ${plural(S.mods.length, "mod")}` : "";
+    clear.hidden = !any; none.hidden = n > 0 || !any;
+    none.textContent = find.q ? `No mod fits \u201C${find.q}\u201D. The search looks at names, authors, descriptions and everything the mods change.` : "No mod fits this choice.";
+  };
+  const look = guard(async () => {
+    const mine = ++find.n, r = find.q ? await call("findMods", { Q: find.q }) : null;
+    if (mine === find.n) { find.hits = r; draw(); } // not when something else was typed since
+  });
+  let wait;
+  const q = el("input", { type: "search", value: find.q, placeholder: "Search mods and what they change", "aria-label": "Search mods", oninput: () => { find.q = q.value.trim(); clearTimeout(wait); wait = setTimeout(() => q.isConnected && look(), 150); } });
+  const use = el("select", { "aria-label": "Switched on or off", onchange: () => { find.use = use.value; draw(); } }, el("option", { value: "" }, "On and off"), el("option", { value: "on" }, "Switched on"), el("option", { value: "off" }, "Switched off"));
+  const kind = el("select", { "aria-label": "What they change", onchange: () => { find.kind = kind.value; draw(); } }, el("option", { value: "" }, "All kinds"), has.map(k => el("option", { value: k }, KINDS[k])));
+  use.value = find.use; kind.value = find.kind;
+  list.append(none); draw();
+  if (find.q) look(); // the mods may have changed
+  return el("div.tools.finder", { role: "search", hidden: S.mods.length < 2 }, q, use, kind, said, clear);
 }
 const plural = (n, one, many) => n + " " + (n === 1 ? one : many || one + "s");
 /* The result of putting mods together. pick(key, id) sets who wins one clash,
@@ -961,6 +1005,7 @@ async function playPage() {
   const views = ["mouse", "fov", "eyesfov"], patches = E.patches.filter(p => !p.hidden);
   const patch = p => { const less = p.id === "borderless"; // its second form is chosen through the resolution
     const i = add("patch/" + p.id, { name: p.name, options: less ? p.options.slice(0, 2) : p.options, range: p.range, value: less && E.chosen[p.id] ? "on" : E.chosen[p.id] }, E.cannot[p.id] || ((E.byMods || []).includes(p.id) ? "On because a mod in the game needs it. " : "") + p.help); i.disabled = !!E.problem || !!E.cannot[p.id] || (E.byMods || []).includes(p.id);
+    if (i.disabled) delete V["patch/" + p.id]; // else what a mod switched on would stay when the mod is gone
     if (p.id === "mouse") i.addEventListener("change", () => { const look = inp["EnableMouse/Value"]; if (i.value && look) look.checked = true; }); // it needs the mouse
     if (p.id === "borderless") {
       V["patch/borderless"] = () => i.value && !auto ? "scale" : i.value;
@@ -1015,7 +1060,7 @@ async function playPage() {
   levels();
   head("Crash log and debugging");
   const mode = quiet(el("select", { "aria-label": "Crash log" }, [["", "Off"], ["log", "Crash log"], ["keys", "Crash log and debug keys"]].map(o => el("option", { value: o[0] }, o[1])))), modeInfo = el("p"), crashList = el("div.crashes");
-  const modes = () => { modeInfo.replaceChildren(...(mode.value === "keys" ? ["In a level: ", el("b", {}, "F5"), " free camera, ", el("b", {}, "F6"), " notes where you stand, ", el("b", {}, "F7"), " slow, fast and normal, ", el("b", {}, "F8"), " pause, ", el("b", {}, "F11"), " wireframe. The free camera is steered with a second controller."] : [mode.value ? "When the game crashes, a report says where, in which level and with which mods. It uses the runtime layer." : "Only crashes of a game started from this program are noted, without details."])); };
+  const modes = () => { modeInfo.replaceChildren(...(mode.value === "keys" ? ["In a level: ", el("b", {}, "F5"), " free camera, ", el("b", {}, "F6"), " debug menu with the place where you stand, ", el("b", {}, "F7"), " slow, fast and normal, ", el("b", {}, "F8"), " pause, ", el("b", {}, "F11"), " wireframe. The free camera is steered with a second controller."] : [mode.value ? "When the game crashes, a report says where, in which level and with which mods. It uses the runtime layer." : "Only crashes of a game started from this program are noted, without details."])); };
   mode.addEventListener("change", guard(async () => {
     try { await call("setDebug", { Value: mode.value }); toast("Counts from the next start of the game"); } catch (e) { mode.value = (await call("debug")).mode; throw e; } finally { modes(); }
   }));

@@ -2,7 +2,7 @@ package main
 
 // The wings of butterflies the game has itself. A swarm shader can name models
 // of the game, and its insects get their wings. Such a model has two flat
-// pieces, one for each wing, with a picture on them, and an animation that beats
+// pieces for each insect, one for each wing, with a picture on them, and an animation that beats
 // them and carries the whole along its way. From that follows where the body is,
 // which end is the front, and which part of the picture is a wing. The layer
 // gets a picture in which every wing lies the same way: from the body to the
@@ -17,10 +17,14 @@ import (
 	"math"
 	"path"
 	"regexp"
+	"slices"
 	"strings"
 )
 
-var wingModels = regexp.MustCompile(`(?m)^//\s*Wings of:[ \t]*(.*)$`)
+var (
+	wingModels   = regexp.MustCompile(`(?m)^//\s*Wings of:[ \t]*(.*)$`)
+	insectModels = regexp.MustCompile(`(?m)^//\s*Insects of:[ \t]*(.*)$`)
+)
 
 const wingSize = 256
 
@@ -76,8 +80,9 @@ type wing struct {
 
 var errWing = errors.New("this model has no wings that can be used")
 
-// wingOf finds a wing in a model. get gives a picture by its name.
-func wingOf(d []byte, get func(string) *image.NRGBA) (w *wing, err error) {
+// wingOf finds a wing in a model. get gives a picture by its name. With whole
+// it is all of the insect, seen from above with the head up, as "Pictures:" are.
+func wingOf(d []byte, get func(string) *image.NRGBA, whole bool) (w *wing, err error) {
 	defer homGuard(&err)
 	set, err := parseAnim(d)
 	if err != nil {
@@ -129,44 +134,48 @@ func wingOf(d []byte, get func(string) *image.NRGBA) (w *wing, err error) {
 	}
 	name := map[int]string{}
 	edges := map[int]map[[2]int]int{}
+	first := func(i int) int { return seen[side{joint(i), rest[i]}] }
+	var faces [][3]int
+	twice := map[[3]int]bool{}
 	for _, g := range body.Groups {
 		for t := g.From; t+2 < g.From+g.Count; t += 3 {
-			var c [3]int
+			var c, same [3]int
 			for k := range c {
 				c[k] = int(binary.LittleEndian.Uint32(body.Faces[4*(t+k):]))
+				same[k] = first(c[k])
 			}
+			slices.Sort(same[:])
+			if twice[same] || same[0] == same[1] || same[1] == same[2] { // the lower side of the same
+				continue
+			}
+			twice[same] = true
 			of[root(c[0])] = root(c[1])
 			of[root(c[1])] = root(c[2])
 			name[c[0]] = g.Texture
+			faces = append(faces, c)
 		}
 	}
-	first := func(i int) int { return seen[side{joint(i), rest[i]}] }
-	for _, g := range body.Groups {
-		for t := g.From; t+2 < g.From+g.Count; t += 3 {
-			for k := 0; k < 3; k++ {
-				a := first(int(binary.LittleEndian.Uint32(body.Faces[4*(t+k):])))
-				b := first(int(binary.LittleEndian.Uint32(body.Faces[4*(t+(k+1)%3):])))
-				if a > b {
-					a, b = b, a
-				}
-				r := root(a)
-				if edges[r] == nil {
-					edges[r] = map[[2]int]int{}
-				}
-				edges[r][[2]int{a, b}]++
-			}
+	area := map[int]float64{}
+	for _, c := range faces {
+		r := root(c[0])
+		if edges[r] == nil {
+			edges[r] = map[[2]int]int{}
 		}
+		for k := 0; k < 3; k++ {
+			a, b := first(c[k]), first(c[(k+1)%3])
+			edges[r][[2]int{min(a, b), max(a, b)}]++
+		}
+		u, v := rest[c[1]].sub(rest[c[0]]), rest[c[2]].sub(rest[c[0]])
+		area[r] += math.Sqrt(max(u.dot(u)*v.dot(v)-u.dot(v)*u.dot(v), 0)) / 2
 	}
-	if len(edges) != 2 {
+	if len(edges) < 2 || len(edges) > 24 {
 		return nil, errWing
 	}
 	var ids []int
 	for r := range edges {
 		ids = append(ids, r)
 	}
-	if ids[0] > ids[1] {
-		ids[0], ids[1] = ids[1], ids[0]
-	}
+	slices.Sort(ids)
 	rims := func(r int) (l [][2]int) { // those of one triangle only
 		for e, n := range edges[r] {
 			if n == 1 {
@@ -190,26 +199,35 @@ func wingOf(d []byte, get func(string) *image.NRGBA) (w *wing, err error) {
 			at[s][i] = rest[i].through(times(b, wd[j]))
 		}
 	}
-	// the edge that stays with the other wing is where the body is
-	best, hinge := math.Inf(1), [2]int{}
-	size := 0.0
-	for _, a := range rims(ids[0]) {
-		size = max(size, at[0][a[0]].sub(at[0][a[1]]).len())
-	}
-	for _, a := range rims(ids[0]) {
-		long := at[0][a[0]].sub(at[0][a[1]]).len()
-		if long < size*0.15 {
-			continue
+	// Two wings are as large as each other, and one edge of each stays with that
+	// of the other: there is the body. What else there is are bodies, which are
+	// smaller, and other insects, which are elsewhere.
+	best, hinge, other, size := math.Inf(1), [2]int{}, [2]int{}, 0.0
+	pair := [2]int{-1, -1}
+	for n, r := range ids {
+		long := 0.0
+		for _, a := range rims(r) {
+			long = max(long, at[0][a[0]].sub(at[0][a[1]]).len())
 		}
-		for _, b := range rims(ids[1]) {
-			sum := 0.0
-			for s := range at {
-				m := at[s][a[0]].add(at[s][a[1]]).mul(0.5)
-				o := at[s][b[0]].add(at[s][b[1]]).mul(0.5)
-				sum += m.sub(o).len()
+		for _, q := range ids[n+1:] {
+			if big, small := max(area[r], area[q]), min(area[r], area[q]); len(ids) > 2 && small < big*0.8 {
+				continue
 			}
-			if sum < best || sum == best && (a[0] < hinge[0] || a[0] == hinge[0] && a[1] < hinge[1]) {
-				best, hinge = sum, a
+			for _, a := range rims(r) {
+				if at[0][a[0]].sub(at[0][a[1]]).len() < long*0.15 {
+					continue
+				}
+				for _, b := range rims(q) {
+					sum := 0.0
+					for s := range at {
+						m := at[s][a[0]].add(at[s][a[1]]).mul(0.5)
+						o := at[s][b[0]].add(at[s][b[1]]).mul(0.5)
+						sum += m.sub(o).len()
+					}
+					if sum < best || sum == best && r == pair[0] && (a[0] < hinge[0] || a[0] == hinge[0] && a[1] < hinge[1]) {
+						best, hinge, other, size, pair = sum, a, b, long, [2]int{r, q}
+					}
+				}
 			}
 		}
 	}
@@ -230,13 +248,27 @@ func wingOf(d []byte, get func(string) *image.NRGBA) (w *wing, err error) {
 	if sure && ahead < 0 {
 		fore = fore.mul(-1)
 	}
+	if whole {
+		return insectOf(at, faces, root, pair, hinge, other, ids, size, sure, sure && ahead < 0, func(i int) [2]float64 {
+			return [2]float64{f32(body.Map, 2*i), f32(body.Map, 2*i+1)}
+		}, func(c [3]int) *image.NRGBA {
+			if name[c[0]] == "" {
+				if secs, err := homIndex(d, len(d)); err == nil {
+					if all, _ := skinTextures(d, secs); len(all) > 0 {
+						return get(all[0])
+					}
+				}
+			}
+			return get(name[c[0]])
+		})
+	}
 	// where the corners of the wing are: out from the body, and to the front
 	var out, front []float64
 	var uv [][2]float64
 	far, lo, hi := 0.0, math.Inf(1), math.Inf(-1)
 	tex := ""
 	for i := range rest {
-		if root(i) != root(ids[0]) {
+		if root(i) != pair[0] {
 			continue
 		}
 		if name[i] != "" {
@@ -259,6 +291,15 @@ func wingOf(d []byte, get func(string) *image.NRGBA) (w *wing, err error) {
 	pic := get(tex)
 	if pic == nil {
 		return nil, errors.New("its picture cannot be read")
+	}
+	for k := 0; k < 2; k++ { // a picture goes on beyond its edges
+		sum := 0.0
+		for _, v := range uv {
+			sum += v[k] / float64(len(uv))
+		}
+		for i := range uv {
+			uv[i][k] -= math.Floor(sum)
+		}
 	}
 	var fit [2][3]float64
 	for k := range fit {
@@ -284,8 +325,170 @@ func wingOf(d []byte, get func(string) *image.NRGBA) (w *wing, err error) {
 	if !sure && reach(w.pic, wingSize/2, wingSize) > reach(w.pic, 0, wingSize/2) { // the front wings reach further out
 		w.pic, w.front, w.back = paint(true), -lo/far, -hi/far
 	}
+	if covered(w.pic) > 0.97 { // a wing has an outline
+		return nil, errWing
+	}
 	bleed(w.pic)
 	return w, nil
+}
+
+// covered is how much of a picture there is something to see in.
+func covered(im *image.NRGBA) float64 {
+	n := 0
+	for i := 3; i < len(im.Pix); i += 4 {
+		if im.Pix[i] > 96 {
+			n++
+		}
+	}
+	return float64(n) / float64(len(im.Pix)/4)
+}
+
+// bodyHalf is half the width of the body in the picture of an insect, whatever
+// it is in the model: so a shader knows where the wings begin.
+const bodyHalf = 0.045
+
+// insectOf paints a wing of a model on both sides, and what is between them. at
+// has all corners in the pictures of the animation.
+func insectOf(at [][]vec3, faces [][3]int, root func(int) int, pair, hinge, other [2]int, ids []int, size float64, sure, back bool, uv func(int) [2]float64, pic func([3]int) *image.NRGBA) (*wing, error) {
+	mid := func(p []vec3, e [2]int) vec3 { return p[e[0]].add(p[e[1]]).mul(0.5) }
+	of := map[int][]int{} // the corners of each piece
+	for _, c := range faces {
+		of[root(c[0])] = append(of[root(c[0])], c[:]...)
+	}
+	middle := func(p []vec3, r int) (m vec3) {
+		for _, i := range of[r] {
+			m = m.add(p[i])
+		}
+		return m.mul(1 / float64(len(of[r])))
+	}
+	// what stays between the wings
+	between, near := -1, size
+	for _, r := range ids {
+		if r == pair[0] || r == pair[1] {
+			continue
+		}
+		sum := 0.0
+		for _, p := range at {
+			sum += middle(p, r).sub(mid(p, hinge).add(mid(p, other)).mul(0.5)).len()
+		}
+		if sum /= float64(len(at)); sum < near {
+			between, near = r, sum
+		}
+	}
+	// the wings spread out
+	p, wide := at[0], 0.0
+	for _, q := range at {
+		if l := middle(q, pair[0]).sub(middle(q, pair[1])).len(); l > wide {
+			p, wide = q, l
+		}
+	}
+	axis := mid(p, hinge).add(mid(p, other)).mul(0.5)
+	fore := p[hinge[1]].sub(p[hinge[0]]).along()
+	if back {
+		fore = fore.mul(-1)
+	}
+	out := middle(p, pair[0]).sub(axis)
+	out = out.sub(fore.mul(out.dot(fore))).along()
+	place := func(i int) (x, f float64) {
+		v := p[i].sub(axis)
+		f = v.dot(fore)
+		return v.sub(fore.mul(f)).len(), f
+	}
+	far, lo, hi, thick := 0.0, math.Inf(1), math.Inf(-1), 0.0
+	for _, r := range []int{pair[0], between} {
+		for _, i := range of[r] {
+			x, f := place(i)
+			far, lo, hi = max(far, x), min(lo, f), max(hi, f)
+			if r == between {
+				thick = max(thick, x)
+			}
+		}
+	}
+	half := max(far, (hi-lo)/2) * 1.02
+	if !(half > 0) {
+		return nil, errWing
+	}
+	const fine = 4 * wingSize
+	im := image.NewNRGBA(image.Rect(0, 0, fine, fine))
+	paint := func(r int, x func(int) float64) error {
+		for _, c := range faces {
+			if root(c[0]) != r {
+				continue
+			}
+			t := pic(c)
+			if t == nil {
+				return errors.New("its picture cannot be read")
+			}
+			var px, py [3]float64
+			var m [3][2]float64
+			for k, i := range c {
+				_, f := place(i)
+				px[k], py[k], m[k] = (0.5+x(i)/half/2)*fine, (0.5-(f-(hi+lo)/2)/half/2)*fine, uv(i)
+			}
+			for k := 0; k < 2; k++ {
+				n := math.Floor((m[0][k] + m[1][k] + m[2][k]) / 3)
+				m[0][k], m[1][k], m[2][k] = m[0][k]-n, m[1][k]-n, m[2][k]-n
+			}
+			full := (px[1]-px[0])*(py[2]-py[0]) - (px[2]-px[0])*(py[1]-py[0])
+			if math.Abs(full) < 1e-9 {
+				continue
+			}
+			x0, x1 := max(int(min(px[0], px[1], px[2])), 0), min(int(max(px[0], px[1], px[2]))+1, fine-1)
+			y0, y1 := max(int(min(py[0], py[1], py[2])), 0), min(int(max(py[0], py[1], py[2]))+1, fine-1)
+			for y := y0; y <= y1; y++ {
+				for x := x0; x <= x1; x++ {
+					u, v := float64(x)+0.5-px[0], float64(y)+0.5-py[0]
+					b := (u*(py[2]-py[0]) - (px[2]-px[0])*v) / full
+					c := ((px[1]-px[0])*v - u*(py[1]-py[0])) / full
+					if a := 1 - b - c; a >= -1e-9 && b >= -1e-9 && c >= -1e-9 {
+						s := sampled(t, a*m[0][0]+b*m[1][0]+c*m[2][0], a*m[0][1]+b*m[1][1]+c*m[2][1])
+						if o := im.PixOffset(x, y); s[3] > 96 || s[3] > im.Pix[o+3] { // what is nearly see-through hides nothing
+							copy(im.Pix[o:], s[:])
+						}
+					}
+				}
+			}
+		}
+		return nil
+	}
+	for _, side := range []float64{-1, 1} {
+		if err := paint(pair[0], func(i int) float64 { x, _ := place(i); return side * x }); err != nil {
+			return nil, err
+		}
+	}
+	if between >= 0 && thick > 0 {
+		k := bodyHalf * 2 * half / thick
+		if err := paint(between, func(i int) float64 { return p[i].sub(axis).dot(out) * k }); err != nil {
+			return nil, err
+		}
+	}
+	small := image.NewNRGBA(image.Rect(0, 0, wingSize, wingSize))
+	for y := 0; y < wingSize; y++ {
+		for x := 0; x < wingSize; x++ {
+			var s [4]float64
+			for k := 0; k < 16; k++ {
+				c := im.Pix[im.PixOffset(4*x+k&3, 4*y+k>>2):]
+				a := float64(c[3])
+				s[0], s[1], s[2], s[3] = s[0]+float64(c[0])*a, s[1]+float64(c[1])*a, s[2]+float64(c[2])*a, s[3]+a
+			}
+			if s[3] > 0 {
+				copy(small.Pix[small.PixOffset(x, y):], []byte{byte(s[0]/s[3] + 0.5), byte(s[1]/s[3] + 0.5), byte(s[2]/s[3] + 0.5), byte(s[3]/16 + 0.5)})
+			}
+		}
+	}
+	if !sure && reach(small, wingSize/2, wingSize) > reach(small, 0, wingSize/2) { // the front wings reach further out
+		for y := 0; y < wingSize/2; y++ {
+			a, b := small.Pix[small.Stride*y:small.Stride*(y+1)], small.Pix[small.Stride*(wingSize-1-y):small.Stride*(wingSize-y)]
+			for i := range a {
+				a[i], b[i] = b[i], a[i]
+			}
+		}
+	}
+	if c := covered(small); c < 0.03 || c > 0.75 { // an insect has an outline
+		return nil, errWing
+	}
+	bleed(small)
+	return &wing{pic: small, front: 1, back: -1}, nil
 }
 
 // plane finds a, b and c so that a*x + b*y + c is the value of each corner.
@@ -392,10 +595,15 @@ func bleed(im *image.NRGBA) {
 
 var wingPictures = regexp.MustCompile(`(?m)^//\s*Pictures:[ \t]*(.*)$`)
 
-// pictures are the names of those a swarm wants from the mods, or none.
+// wholeInsects says that a swarm uses pictures of whole insects.
+func (e Effect) wholeInsects() bool {
+	return e.swarm() && (len(e.pictures()) > 0 || insectModels.MatchString(e.Src))
+}
+
+// pictures are the names of those a swarm or footprints want from the mods, or none.
 func (e Effect) pictures() (l []string) {
 	m := wingPictures.FindStringSubmatch(e.Src)
-	if m == nil || !e.swarm() {
+	if m == nil || !e.swarm() && !e.steps() {
 		return
 	}
 	for _, n := range strings.Split(m[1], ",") {
@@ -440,11 +648,40 @@ func insects(names []string, pics map[string][]byte) (*image.NRGBA, int) {
 	return out, len(all)
 }
 
+const soleSize = 256
+
+// soles puts the pictures of up to three soles side by side: for boots, for
+// shoes and for bare feet.
+func soles(names []string, pics map[string][]byte) (*image.NRGBA, int) {
+	var all []*image.NRGBA
+	for _, n := range names {
+		if im, err := readPicture(pics[strings.ToLower(n)]); err == nil && len(all) < 3 {
+			all = append(all, resize(im, soleSize, soleSize))
+		}
+	}
+	if len(all) != min(len(names), 3) {
+		return nil, 0 // one that is missing would give somebody the wrong shoes
+	}
+	out := image.NewNRGBA(image.Rect(0, 0, soleSize*len(all), soleSize))
+	for i, im := range all {
+		for y := 0; y < soleSize; y++ {
+			copy(out.Pix[out.PixOffset(i*soleSize, y):], im.Pix[im.PixOffset(0, y):im.PixOffset(0, y)+4*soleSize])
+		}
+	}
+	for i := 3; i < len(out.Pix); i += 4 {
+		out.Pix[i] = 255
+	}
+	return out, len(all)
+}
+
 // wings makes the picture for a swarm, all kinds side by side, and says how the
 // layer is to use it. Without a usable model the shader paints by itself.
 func (g *Game) wings(e Effect, pics map[string][]byte) (file string, dds []byte, kinds int, front, back float64) {
 	if l := e.pictures(); len(l) > 0 {
 		im, n := insects(l, pics)
+		if e.steps() {
+			im, n = soles(l, pics)
+		}
 		if n == 0 {
 			return
 		}
@@ -453,7 +690,10 @@ func (g *Game) wings(e Effect, pics map[string][]byte) (file string, dds []byte,
 		dds = t.dds()
 		return fmt.Sprintf("wings/%08x.dds", crc32.ChecksumIEEE(dds)), dds, n, 1, -1
 	}
-	m := wingModels.FindStringSubmatch(e.Src)
+	m, whole := insectModels.FindStringSubmatch(e.Src), true
+	if m == nil {
+		m, whole = wingModels.FindStringSubmatch(e.Src), false
+	}
 	if m == nil || !e.swarm() {
 		return
 	}
@@ -473,7 +713,7 @@ func (g *Game) wings(e Effect, pics map[string][]byte) (file string, dds []byte,
 				}
 			}
 			return nil
-		})
+		}, whole)
 		if err == nil {
 			all = append(all, w)
 		}

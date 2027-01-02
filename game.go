@@ -80,6 +80,7 @@ type State struct {
 	Patches      map[string]string `json:"patches"` // engine patches chosen
 	Switches     map[string]string `json:"switches"`
 	PatchVersion int               `json:"patchVersion,omitempty"`
+	Steady       string            `json:"steady,omitempty"` // that patch: "self", it came on by itself; "said", somebody chose on the Launcher page
 	ByMods       []string          `json:"byMods,omitempty"` // those of the patches that a mod switched on
 	Base         Base              `json:"base"`
 	Choices      map[string]string `json:"choices,omitempty"` // clash -> mod that wins, see overlap.go
@@ -556,6 +557,7 @@ type modInfo struct {
 	Link        string   `json:"link"`
 	Changes     int      `json:"changes"`
 	Needs       string   `json:"needs,omitempty"`
+	Holds       []string `json:"holds"`           // see search.go
 	Risks       []string `json:"risks,omitempty"` // see safety.go
 	Bytes       int64    `json:"bytes"`
 	Pack        bool     `json:"pack"`
@@ -640,7 +642,7 @@ func (g *Game) mods() []modInfo {
 			i.Error = err.Error()
 		} else {
 			i.Name, i.Author, i.Version, i.Description, i.Link = m.Name, m.Author, m.Version, m.Description, m.Link
-			i.Needs, i.Risks = m.Needs, g.risks(m)
+			i.Needs, i.Risks, i.Holds = m.Needs, g.risks(m), m.holds()
 			i.Changes, i.Pack, i.content = m.changes(), len(m.Files) > 0, m.content()
 		}
 		if g.infos == nil {
@@ -724,7 +726,7 @@ func (g *Game) fingerprint() string {
 	if g.st.NoRuntime {
 		h.Write([]byte("no runtime"))
 	}
-	h.Write([]byte("textures 2, models 2, shaders 33")) // raised when what is written for the layer, or the layer itself, changes
+	h.Write([]byte("textures 2, models 2, shaders 53")) // raised when what is written for the layer, or the layer itself, changes
 	return hex.EncodeToString(h.Sum(nil))
 }
 

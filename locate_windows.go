@@ -204,13 +204,22 @@ func regKeys(root syscall.Handle, key string) []string {
 // onlyOne tells whether this is the only editor running. Two would write over
 // each other's list of mods. If there is one already, its window comes to the
 // front, or that editor is asked to open it again, as it stays a little while
-// after its window has closed.
+// after its window has closed. Another build of the editor is another matter: it
+// must not stand in for this one, so this one waits until that is gone.
 func onlyOne() (<-chan struct{}, bool) {
 	k, u := syscall.NewLazyDLL("kernel32.dll"), syscall.NewLazyDLL("user32.dll")
 	str := func(s string) *uint16 { p, _ := syscall.UTF16PtrFromString(s); return p }
-	class, title, name := str("Chrome_WidgetWin_1"), str("Hexam Editor"), str("HexamEditor-"+version)
+	class, title, name := str("Chrome_WidgetWin_1"), str("Hexam Editor"), str("HexamEditor-"+buildName())
 	h, _, err := k.NewProc("CreateEventW").Call(0, 0, 0, uintptr(unsafe.Pointer(name)))
 	there := h == 0 || err == syscall.ERROR_ALREADY_EXISTS
+	any := str("HexamEditor-1.1") // all builds since 1.1 have this one, whatever their version, and those of 1.1 no other
+	others := func() bool {
+		o, _, _ := k.NewProc("OpenEventW").Call(0x100000, 0, uintptr(unsafe.Pointer(any)))
+		if o != 0 {
+			syscall.CloseHandle(syscall.Handle(o))
+		}
+		return o != 0
+	}
 	window, _, _ := u.NewProc("FindWindowW").Call(uintptr(unsafe.Pointer(class)), uintptr(unsafe.Pointer(title)))
 	switch {
 	case there && window != 0:
@@ -226,8 +235,18 @@ func onlyOne() (<-chan struct{}, bool) {
 		alert("Another version of Hexam Editor is still open. Close its window, then start this one again.")
 		return nil, false
 	}
+	for end := time.Now().Add(time.Minute); others(); time.Sleep(300 * time.Millisecond) { // its window is closed, and it ends soon
+		if time.Now().After(end) {
+			alert("Another version of Hexam Editor is still running. End \"Hexam Editor\" in the Task Manager, then start this one again.")
+			return nil, false
+		}
+	}
 	asked := make(chan struct{}, 1)
-	if h != 0 {
+	all, _, _ := k.NewProc("CreateEventW").Call(0, 0, 0, uintptr(unsafe.Pointer(any)))
+	for _, h := range []uintptr{h, all} {
+		if h == 0 {
+			continue
+		}
 		go func() {
 			for {
 				if r, _ := syscall.WaitForSingleObject(syscall.Handle(h), syscall.INFINITE); r != 0 {

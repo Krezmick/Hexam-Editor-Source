@@ -48,7 +48,7 @@ func (g *Game) asGame() (get func(h uint32) ([]byte, string), done func(), err e
 func (g *Game) diagnose() []Finding {
 	var out []Finding
 	say := func(l, f string, a ...any) { out = append(out, Finding{l, fmt.Sprintf(f, a...)}) }
-	say("note", "Hexam Editor %s, %s", version, time.Now().Format("2006-01-02 15:04"))
+	say("note", "Hexam Editor %s, %s", version+edition, time.Now().Format("2006-01-02 15:04"))
 	say("note", "Game folder: %s", g.Dir)
 
 	on := 0

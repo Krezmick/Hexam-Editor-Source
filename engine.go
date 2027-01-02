@@ -100,6 +100,7 @@ var patches = []Patch{
 	mousePatch,
 	debrisPatch,
 	gravityPatch,
+	steadyPatch,
 	{ID: "memory", Name: "4GB memory patch", Help: "Lets the 32-bit game use 4 GB instead of 2 GB. Useful with large texture mods.",
 		Options: [][2]string{{"", "Off"}, {"on", "On"}},
 		apply: func(b []byte, _ string) error {
@@ -172,6 +173,14 @@ func patchExe(orig []byte, want map[string]string) ([]byte, error) {
 			return nil, fmt.Errorf("%s: %w", debrisPatch.Name, err)
 		}
 	}
+	if want["steady"] != "" {
+		if b, err = addSection(b, steadySection, len(steadyCode), len(steadyCode), 0xe0000020); err != nil {
+			return nil, fmt.Errorf("%s: %w", steadyPatch.Name, err)
+		}
+		if err := patchSteady(b); err != nil {
+			return nil, fmt.Errorf("%s: %w", steadyPatch.Name, err)
+		}
+	}
 	for _, p := range patches {
 		v := want[p.ID]
 		if v == "" {
@@ -204,7 +213,7 @@ const exeName = "Sudeki.exe"
 
 // patchVersion goes up when a patch changes, so that a program patched by an
 // earlier version is made again.
-const patchVersion = 23
+const patchVersion = 30
 
 // renewPatches does that. It is not urgent, so a running game is no error.
 func (g *Game) renewPatches() {
@@ -245,7 +254,10 @@ func (g *Game) keepForMods(want map[string]string) {
 	}
 }
 
-func needs(m *Mod) []string { return strings.Fields(strings.ReplaceAll(m.Needs, ",", " ")) }
+// needs lists them.
+func needs(m *Mod) []string {
+	return slices.DeleteFunc(strings.Fields(strings.ReplaceAll(m.Needs, ",", " ")), func(id string) bool { return slices.Contains(gonePatches, id) })
+}
 
 // lostPatches tells whether the game program lacks what an applied mod needs.
 func (g *Game) lostPatches() bool {
@@ -253,7 +265,7 @@ func (g *Game) lostPatches() bool {
 		return false
 	}
 	for _, id := range g.st.ByMods {
-		if g.st.Patches[id] == "" {
+		if g.st.Patches[id] == "" && !slices.Contains(gonePatches, id) {
 			return true
 		}
 	}
@@ -261,10 +273,29 @@ func (g *Game) lostPatches() bool {
 	return err == nil && (sum != g.st.Written[exeName] || g.st.PatchVersion != patchVersion)
 }
 
+// gonePatches are changes that earlier versions could make: for a save the game
+// never writes, until 1.34, and bodies that stay and blood on the ground, until
+// 1.2. Whoever still has them on gets the program without them.
+var gonePatches = []string{"party", "corpses", "blood"}
+
+// gone says whether a mod is only for such a thing.
+func gone(m *Mod) bool {
+	n := 0
+	for _, s := range m.Sections {
+		for _, o := range s.Ops {
+			if s.Kind != "shader" || o.note || !(Effect{Src: string(m.Files[o.Val])}).blood() {
+				return false
+			}
+			n++
+		}
+	}
+	return len(needs(m)) == 0 && (n > 0 || m.Needs != "")
+}
+
 func (g *Game) setPatches(want map[string]string) error {
 	on := map[string]string{}
 	for k, v := range want {
-		if v != "" && k != "party" { // until 1.34, for a save the game never writes
+		if v != "" && !slices.Contains(gonePatches, k) {
 			on[k] = v
 		}
 	}
@@ -277,6 +308,11 @@ func (g *Game) setPatches(want map[string]string) error {
 			if err != nil {
 				return err
 			}
+			if g.st.Steady == "" { // on from the start, and off for good once somebody switches it off
+				if _, err := patchExe(o, map[string]string{"steady": "on"}); err == nil {
+					on["steady"] = "on"
+				}
+			}
 			b, err := patchExe(o, on)
 			if err != nil {
 				return err
@@ -288,6 +324,9 @@ func (g *Game) setPatches(want map[string]string) error {
 		return err
 	}
 	g.st.Patches, g.st.PatchVersion = on, patchVersion
+	if g.st.Steady == "" && on["steady"] != "" {
+		g.st.Steady = "self"
+	}
 	return g.save()
 }
 
@@ -299,13 +338,18 @@ func (g *Game) patchForMods(rep *Report) error {
 		return err
 	}
 	want, by, change := map[string]string{}, []string{}, false
+	for _, m := range ms {
+		if gone(m) {
+			rep.note = strings.TrimSpace(rep.note + " " + m.Name + " has no effect any more: bodies that stay and blood on the ground are no longer part of the editor. You can delete it.")
+		}
+	}
 	for k, v := range g.st.Patches {
 		want[k] = v
 	}
 	for _, m := range ms {
 		for _, id := range needs(m) {
 			for _, p := range patches {
-				if p.ID != id || p.Hidden {
+				if p.ID != id || p.ID == introPatch.ID {
 					continue
 				}
 				if want[id] == "" {
@@ -322,6 +366,9 @@ func (g *Game) patchForMods(rep *Report) error {
 			delete(want, id)
 			change = true
 		}
+	}
+	if change && len(want) == 1 && want["steady"] != "" && g.st.Steady == "self" { // it only came along with the others
+		want, g.st.Steady = map[string]string{}, ""
 	}
 	if len(by) > 0 && !change { // an update of the game brings its own program back, one of ours has newer changes
 		sum, err := sumFile(g.file(exeName))

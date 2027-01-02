@@ -15,7 +15,9 @@ import (
 	"time"
 )
 
-const version = "1.1"
+const version = "1.2"
+
+var edition string // " experimental" for what is sent out to be tried first, set when it is built
 
 func configPath() string {
 	d, err := os.UserConfigDir()

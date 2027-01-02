@@ -69,6 +69,8 @@ input[type=range]::-moz-range-thumb { width: 6px; height: 22px; border: 0; borde
 .tabs button[aria-selected=true] { color: var(--ink); border-color: var(--teal) }
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px }
 .tools input[type=search] { width: 260px }
+.finder input[type=search] { width: 320px }
+.finder[hidden], .finder [hidden], .mod[hidden], .list > [hidden] { display: none }
 .note { color: var(--soft) }
 .split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start }
 .split.open { grid-template-columns: minmax(0, 1fr) minmax(340px, 420px) }
@@ -131,6 +133,7 @@ aside summary i { font-style: normal; font-weight: 400; color: var(--goldInk); m
 .mod .ord button { border: 0; background: none; line-height: 1; padding: 3px 6px; color: var(--soft) }
 .mod.off h3, .mod.off p { opacity: .6 }
 .mod p { color: var(--soft) }
+.mod .found { color: var(--ink) }
 .mod .acts { display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: end; max-width: 270px }
 .mod .err { color: var(--bad) }
 .gap { margin-top: 26px }

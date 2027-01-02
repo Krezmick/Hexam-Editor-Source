@@ -103,6 +103,13 @@ func (e Effect) whole() string {
 	if e.water() {
 		return waterHead + e.Src + waterTail
 	}
+	if e.steps() {
+		// without the remarks: the layer looks for loops in the text
+		return stepHead + remarks.ReplaceAllStringFunc(e.Src, func(s string) string { return " " + strings.Repeat("\n", strings.Count(s, "\n")) }) + stepTail
+	}
+	if e.swarm() && e.number("Fish", 0, 0, 1) >= 0.5 {
+		return swarmHead + e.Src + fishTail
+	}
 	if e.swarm() {
 		return swarmHead + e.Src + swarmTail
 	}
@@ -164,11 +171,14 @@ func (e Effect) newer() Effect {
 // needs tells the layer what a shader uses: d the depth of the scene, l the
 // place of the light, f a first step in half size, b that this is spread softly
 // and how far (0 to 9), w for water, o on top of it, v for wind and s for a
-// swarm, whose numbers follow.
+// swarm, whose numbers follow, and g for footprints.
 func (e Effect) needs() string {
 	s, out := remarks.ReplaceAllString(e.Src, " "), ""
 	if e.wind() {
 		return "v"
+	}
+	if e.steps() {
+		return "dg"
 	}
 	if e.swarm() {
 		return "s"
@@ -217,7 +227,7 @@ func checkShader(title, src string) error {
 		return errors.New("this is not the text of a shader")
 	case strings.Contains(src, "#include"):
 		return errors.New("a shader must be one file, without #include")
-	case !hasMain.MatchString(src) && !(Effect{Src: src}).water() && !(Effect{Src: src}).wind() && !(Effect{Src: src}).swarm():
+	case !hasMain.MatchString(src) && !(Effect{Src: src}).water() && !(Effect{Src: src}).wind() && !(Effect{Src: src}).swarm() && !(Effect{Src: src}).blood() && !(Effect{Src: src}).steps():
 		return errors.New("a shader needs a function float4 main(float2 uv : TEXCOORD0) : COLOR, or float4 water() : COLOR if it is for water")
 	}
 	return nil
@@ -229,6 +239,21 @@ func (g *Game) runtimeOurs() (there, ours bool) {
 		return exists(g.file(runtimeName)), false
 	}
 	return true, bytes.Contains(b, runtimeMark)
+}
+
+var layerNumber = regexp.MustCompile(`Hexam Editor runtime (\d+)`)
+
+// layerOf reads the number of a layer from its file, or gives "".
+func layerOf(dll []byte) string {
+	if m := layerNumber.FindSubmatch(dll); m != nil {
+		return string(m[1])
+	}
+	return ""
+}
+
+// buildName tells the builds of one version apart.
+func buildName() string {
+	return fmt.Sprintf("%s%s-%s-%08x", version, edition, layerOf(runtimeDLL), crc32.ChecksumIEEE(runtimeDLL))
 }
 
 // runtimeOld is true while the layer of an earlier version is in the game.
@@ -266,6 +291,7 @@ func oneWater(fx []Effect) []Effect {
 
 // writeEffects can run while the game does; it reads them again by itself.
 func (g *Game) writeEffects(fx []Effect, pictures map[string][]byte) error {
+	fx = slices.DeleteFunc(slices.Clone(fx), Effect.retired)
 	var list strings.Builder
 	fx = oneWater(fx)
 	n := min(len(fx), maxEffects)
@@ -290,9 +316,15 @@ func (g *Game) writeEffects(fx []Effect, pictures map[string][]byte) error {
 			}
 			if kinds > 0 {
 				fmt.Fprintf(&list, "\t%s\t%d", strings.ReplaceAll(pic, "/", `\`), kinds)
-				if len(e.pictures()) > 0 {
+				if e.wholeInsects() {
 					list.WriteString("w") // whole insects
 				}
+			}
+			if z := e.zones(); z != "" {
+				if kinds == 0 {
+					list.WriteString("\t\t")
+				}
+				list.WriteString("\t" + z)
 			}
 		}
 		list.WriteString("\n")
@@ -385,7 +417,12 @@ func (g *Game) writeSky(out map[uint32][]byte, shine bool, fx []Effect) error {
 			kind[n] |= w
 		}
 	}
-	if slices.ContainsFunc(fx, Effect.wind) {
+	if slices.ContainsFunc(fx, func(e Effect) bool { return e.swarm() || e.steps() }) {
+		for _, n := range snowPictures {
+			names, kind[n] = append(names, n), snowPart
+		}
+	}
+	if slices.ContainsFunc(fx, func(e Effect) bool { return e.wind() || e.swarm() && e.number("Land", 0, 0, 0.95) > 0 }) { // to move them, or to sit on them
 		leaf := leafRules(fx)
 		all := leafFiles(fx)
 		for _, n := range g.names {
@@ -561,6 +598,7 @@ func (g *Game) installRuntime(rep *Report, out map[uint32][]byte) (string, error
 	if err := g.writeSky(out, shine, rep.effects); err != nil {
 		return "", err
 	}
+	os.Remove(g.forge("runtime", "slow.txt")) // shaders that took too long get another chance
 	if err := g.writeEffects(rep.effects, rep.pictures); err != nil {
 		return "", err
 	}
@@ -579,7 +617,7 @@ func (g *Game) removeRuntime() error {
 			return fmt.Errorf("could not remove d3d9.dll. Close the game and try again (%w)", err)
 		}
 	}
-	for _, p := range []string{"textures", "shaders", "wings", "textures.idx", "sky.idx", "leaves.txt", "pictures.txt", "effects.txt", "debug.txt", "hud.txt"} {
+	for _, p := range []string{"textures", "shaders", "wings", "textures.idx", "sky.idx", "leaves.txt", "pictures.txt", "effects.txt", "debug.txt", "hud.txt", "slow.txt"} {
 		os.RemoveAll(g.forge("runtime", p))
 	}
 	return nil
@@ -777,7 +815,7 @@ func (a *App) shaders() any {
 			for _, o := range s.Ops {
 				if s.Kind == "shader" && !o.note {
 					src := string(a.edit.Files[o.Val])
-					mine = append(mine, shaderView{Title: s.Target, Src: src, Knobs: knobs(src), Depth: strings.HasPrefix(Effect{Src: src}.needs(), "d"), Water: Effect{Src: src}.water(), World: Effect{Src: src}.wind() || Effect{Src: src}.swarm()})
+					mine = append(mine, shaderView{Title: s.Target, Src: src, Knobs: knobs(src), Depth: strings.HasPrefix(Effect{Src: src}.needs(), "d"), Water: Effect{Src: src}.water(), World: Effect{Src: src}.wind() || Effect{Src: src}.swarm() || Effect{Src: src}.blood() || Effect{Src: src}.steps()})
 				}
 			}
 		}

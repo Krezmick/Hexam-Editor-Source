@@ -5,7 +5,6 @@ package main
 // other change, and the same value twice does no harm.
 
 import (
-	"path/filepath"
 	"slices"
 	"sort"
 	"strings"
@@ -188,9 +187,8 @@ const spotMax = 400
 
 func (a *App) spotViews(in []*Overlap) []spotView {
 	out := []spotView{}
-	items := map[int]string(nil)
 	for _, o := range in[:min(len(in), spotMax)] {
-		v := spotView{Key: o.Key(), File: o.Where, Path: o.Path, What: o.Path, Title: prettyName(o.Where), Was: o.Was, Chosen: o.chosen}
+		v := spotView{Key: o.Key(), File: o.Where, Path: o.Path, Was: o.Was, Chosen: o.chosen}
 		shown := func(s string) string {
 			if o.f != nil {
 				f := *o.f
@@ -201,48 +199,12 @@ func (a *App) spotViews(in []*Overlap) []spotView {
 			}
 			return s
 		}
+		v.Title, v.What = a.placeName(o.Kind, o.Where, o.Path)
 		switch o.Kind {
 		case "data":
-			p := splitPath(o.Path)
-			if len(p) > 1 && p[0] == "Group" {
-				p = p[1:]
-			}
-			if len(p) > 1 && p[len(p)-1] == "Number Value" {
-				p = p[:len(p)-1]
-			}
-			if len(p) > 2 {
-				if m := itemNode.FindStringSubmatch(p[1]); m != nil {
-					if items == nil {
-						items = a.itemNames()
-					}
-					n := atoi(m[1])
-					v.Title = p[1]
-					if items[n] != "" {
-						v.Title = items[n] + " (" + p[1] + ")"
-					}
-					p = p[2:]
-				}
-			}
-			v.What = joinPath(p)
 			v.Was = shown(o.Was)
-		case "text":
-			v.Title, v.What = "Text "+o.Path, languageOf(o.Where)
-		case "xml":
-			v.Title = o.Where
-		case "sound":
-			v.Title, v.What, v.Was = "Sound "+o.Path, strings.TrimSuffix(o.Where, filepath.Ext(o.Where)), ""
-		case "shader":
-			v.Title, v.What, v.Was = "Shader "+o.Where, "The whole shader", ""
-		case "picture":
-			v.Title, v.What, v.Was = "Picture "+o.Where, "The whole picture", ""
-		case "model":
-			v.Title, v.What, v.Was = "Model "+o.Where, "The shape", ""
-		case "animation":
-			v.Title, v.What, v.Was = "Animations of "+strings.TrimSuffix(o.Where, filepath.Ext(o.Where)), o.Path, ""
-		case "script":
-			v.Title, v.What, v.Was = headOf(o.Where), "The whole script function", ""
-		case "file":
-			v.Title, v.What, v.Was = o.Where, "The whole file", ""
+		case "sound", "shader", "picture", "model", "animation", "script", "file":
+			v.Was = ""
 		}
 		for _, t := range o.Touches {
 			x := touchView{ID: t.ID, Mod: t.Mod, Lost: t.Lost, Value: shown(t.Value)}

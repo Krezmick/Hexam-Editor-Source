@@ -34,7 +34,8 @@ type App struct {
 	sounded     map[string]map[int][]byte
 	editErr     string
 	items       map[int]string
-	rest        *otherMods // what the other mods do
+	rest        *otherMods         // what the other mods do
+	places      map[string]*places // see search.go
 	windows     atomic.Int32
 	lastSeen    atomic.Int64
 }
@@ -94,7 +95,7 @@ func (a *App) saveEdit() error {
 type obj = map[string]any
 
 func (a *App) state() obj {
-	s := obj{"version": version, "error": a.openErr, "author": readConfig().Author}
+	s := obj{"layer": layerOf(runtimeDLL), "version": version + edition, "error": a.openErr, "author": readConfig().Author}
 	if a.g == nil {
 		s["found"] = findGames()
 		return s
@@ -125,6 +126,10 @@ func (a *App) state() obj {
 	s["sums"] = g.sums
 	s["modFolder"] = g.modDir()
 	s["runtime"] = g.runtimeState()
+	if g.runtimeOld() { // the game may have been changed by another build of this program
+		b, _ := os.ReadFile(g.file(runtimeName))
+		s["pending"], s["oldLayer"] = true, layerOf(b)
+	}
 	s["programChanges"] = len(g.st.ByMods)
 	s["choices"], s["base"] = g.st.Choices, g.baseState()
 	return s
@@ -533,6 +538,8 @@ func (a *App) post(name string, r *req) (any, error) {
 			return nil, err
 		}
 		return obj{"id": m.ID, "name": m.Name, "changes": m.changes(), "notes": notes, "risks": m.warn}, nil
+	case "findMods":
+		return a.findMods(r.Q), nil
 	case "check":
 		return a.check()
 	case "choose": // which mod wins a clash; Path "*" means all without a choice
@@ -795,6 +802,7 @@ func (a *App) post(name string, r *req) (any, error) {
 			delete(want, "intro")
 		}
 		g.keepForMods(want)
+		fresh := g.st.Steady == "" // then it comes on by itself now, and nobody has said no to it
 		same := len(want) == len(g.st.Patches) && (len(want) == 0 || g.st.PatchVersion == patchVersion)
 		for k, v := range want {
 			same = same && g.st.Patches[k] == v
@@ -806,6 +814,9 @@ func (a *App) post(name string, r *req) (any, error) {
 			if err := g.setPatches(want); err != nil {
 				return nil, err
 			}
+		}
+		if _, ok := r.Values["patch/steady"]; ok && len(want) > 0 && !(fresh && want["steady"] == "") {
+			g.st.Steady = "said"
 		}
 		g.st.PatchVersion = patchVersion
 		if v := r.Values["logos"]; v == "true" || v == "false" {
