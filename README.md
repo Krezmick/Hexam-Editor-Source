@@ -153,15 +153,16 @@ closer for a moment it still does, in proportion. A choice in percent from a tes
 is turned into degrees. It is a change to `Sudeki.exe`, so close the game first.
 
 **HUD size** and **HUD toggle** (a key: Insert, Home, End, Delete or H) are about
-life, map and quick slots with their texts. Each corner of the picture grows or shrinks on its own; what stands in the middle keeps its size. Menus, shops and dialogue
-are never changed, and while the game is stopped by a menu everything has its original size. Boxes with text that lie across the middle, such as what a sign says or the name of an area,
-keep their size and place as a whole, and are shown even while the HUD is hidden. Something small that
+life, map and quick slots with their texts. Each corner of the picture grows or shrinks on its own; small things in the middle keep their size, and the bar over a monster stays there wherever that is. Menus, shops and dialogue
+are never changed, and while the game is stopped by a menu everything has its original size. Boxes with text that lie across the middle, such as a tutorial, what a sign says or the name of an area,
+get another size as a whole, towards the edge they are near to, and are shown even while the HUD is hidden. Something small that
 reaches from a corner into the middle, such as a damage number, can be cut at the edge between them while
 the size is not the original. The quick menu with the text below it gets
 smaller as one piece, at the middle of the left side. There is no room for a larger one beside the heroes,
 so while it is open a HUD above 100 percent has its original size. Both
 need the runtime layer (`d3d9.dll`), which comes and goes with them. Once it is
 running, a new choice counts within a second, without a new start.
+The blur while the camera goes behind the hero or to another view is drawn below the HUD, which keeps its size.
 
 ## XML files
 
@@ -306,7 +307,7 @@ textures. If something should move that does not, find its texture under *Textur
 name behind `// Also:` in the shader; behind `// Not:` goes what should keep still. Then apply
 and start the game again. What grows on the ground or on walls, such as
 flowers, bushes, ivy and long grass, moves less than the leaves of trees. Inside
-buildings little of the wind is left, `Indoors` says how much. `SudekiMods\runtime\leaves.txt` lists
+buildings little of the wind is left, `Indoors` says how much. Leaves that lie on the ground keep still. `SudekiMods\runtime\leaves.txt` lists
 the textures that were found, and `log.txt` says
 `wind: leaves move` once the first are in view, and `wind: the shadows of the leaves move with them`
 once their shadows are drawn.
@@ -317,10 +318,17 @@ front to the back, `Body` is 1 for the body between the wings, and `Seed` is ano
 0 to 1 for each of them. It returns the colour and how much it covers; `Glow` from 0 to 1 makes it
 brighter than its surroundings. Numbers with these names say how they fly: `Count` (up to 64),
 `Size` in cm, `Speed`, `Radius`, `Low` and `High` in metres, `Flap` in beats a second, `World`
-(0 both worlds, 1 the bright one, 2 the dark one) and `Indoors`. Up to eight swarms can be used.
+(0 both worlds, 1 the bright one, 2 the dark one) and `Indoors`. Up to 24 swarms can be used.
+The dark world is Akloria (Crystal Reef, the Outpost, Devil's Belch, Cyantine Citadel and Nassaria Grotto, with their
+passages) and the Shadow World. There they fly in every region without snow, also where no sky is in view; into the caves of
+Nassaria Grotto birds come only where there is a sky.
+No insects fly in the snow: none in the Aklorian Stronghold (Outpost) and on the way to it, none in Transentia City, and
+elsewhere, as at the end of the Cyantine Wilderness (Devil's Belch), none within about 15 m of snow on the ground. Birds do
+not mind it. A shader that names its areas itself (`// Zones:`, below) flies there all the same.
 `Swing` and `Raise` say how far the wings beat and how high they are held, `Flutter` how much they
 tumble about (0 straight, 1 like a butterfly).
-The mod *Butterflies and moths* is made of two such shaders.
+The mod *Butterflies and moths* is made of four such shaders.
+The sky is remembered for the area, so nobody fades while you look down at the ground or walk below a roof.
 
 With `Birds = 1` they are birds, with a body of their own. They come down from the sky in flocks,
 land on the ground near the heroes, hop about, peck and look around, fly off when somebody comes
@@ -335,9 +343,42 @@ somebody can come, in metres; who runs is feared more), `Away` and `Stay` (secon
 come back, and until they leave by themselves), `Walk` (0 they hop, 1 they walk) and `Sorts` (how many
 kinds the shader paints by `Seed`; a flock is of one kind). The mod *Birds* has two such shaders.
 
+There are three more animals of that sort, each with a mod to copy and paint anew. The names of the numbers are
+the same, and `Body` says which part is painted, as told in the shaders themselves.
+
+- `Fish = 1`: shoals in the water the game draws, wherever it is deep enough. They keep away from the shore, dart off
+  and jump now and then, `Jump` times in a minute. `Low` and `High` say how deep they swim. The layer reads
+  the shape of the water while it is drawn, so they come once some water was in view. Waves do not cover them;
+  while a shader that needs the depth of the scene is in use, such as *Water*, rocks below the surface do.
+- `Lizards = 1`: they lie still with their heads up and down, and dart a little further. Like the snakes they run off when
+  somebody comes too near, and calm down further away; they come and go only where nobody looks, or far off.
+- `Snakes = 1`: they wind along the ground, rest, and raise their heads when somebody comes near.
+
+A line `// Zones: shadani_mo, ws_*shadani*` in any shader with `swarm()` keeps it to these areas of the game; `*` stands for
+anything. Lizards and snakes have this one, for the desert around Shadani-Mo. `log.txt` gives the name of the area you
+are in, says whether such a swarm can be there, and tells how many animals are around.
+
+What flies keeps out of walls, roofs and other solid things. The game's own walls are not enough for that, as many roofs and
+beams have none, so the layer also remembers the solid things that are drawn around the hero, about 10 m to each side. Leaves,
+glass, characters and what they carry do not count. Butterflies turn away from them, come only from where the way to the hero is free, and
+fade when a wall has cut them off. Birds land only under the open sky and leave the way that is free. `log.txt` says
+"swarm: what is solid is known" once it is.
+
+A swarm without `Indoors = 1` stays out of houses. The game marks only those that one enters through a door, so the layer
+also looks what is overhead, up to 60 m high: with a ceiling on all sides you are inside, and birds, butterflies, lizards and snakes go.
+In the Transentine Research Center and the way to it there are never any. `log.txt` says "this is inside" or "this is outside".
+
+Butterflies and moths can sit down. `Land` is how much of the time they do, from 0 (never) to 0.95, and `Fold` how they hold
+their wings then: flat (0) or closed (1). They look for a place on the ground, and on leaves, flowers and grass, which are
+known by their pictures as for the wind; they go along with a leaf that sways. When a hero comes close they fly up. Among the first
+24 of a swarm any can sit on the ground, the others only on plants. `log.txt` says how many places on plants are known.
+
 A line `// Wings of: NAME.hom, OTHER.hom` in such a shader names butterflies of the game. When
 you apply, their wings are read from your own game files, and `Wing(At)` gives them to the
 shader; `Kinds()` says how many were found, or 0.
+Some of the game's insects have a body of their own between the wings. `// Insects of: SFXCR0021_moths.hom` takes
+the whole of them, here the blue moths around the lamps of Akloria: they are used like the pictures below, with
+`Place()` and `Insect(at)`, and the body is always 0.09 of the picture wide.
 
 They can also have pictures of your own. A line `// Pictures: Red bug, Blue bug` names up to eight
 `[picture NAME]` sections of the mod, each a PNG or DDS file in the pack (see MOD-FORMAT.md). A
@@ -345,6 +386,18 @@ picture shows the whole insect from above on a see-through ground, the head up a
 middle. `Place()` is where in it the piece is that is painted, `Insect(at)` reads it there, `Which()`
 is the number of the picture, from 0, and `Side` is -1 for the left wing and 1 for the right one.
 *Custom Flying Critters* is such a mod: to use other pictures, change the files in the pack.
+
+A shader with a function `float4 footprint()` paints the footprints of the heroes in the snow. The game keeps a skeleton for
+each hero, and a foot that stands still on the ground for a moment leaves a print there: where the game says that the ground is
+snow, as it does for the sound of the steps, or where one of its pictures of snow lies. `At` is the place in the print from -1 to 1 with the toes
+towards larger `At.y`, `Kind` 0 for boots, 1 for shoes with a heel and 2 for bare feet, `Foot` -1 for the left and 1 for the
+right one, `Left` goes from 1 to 0 while the snow fills it, `Deep` is how deep it is where `At` is 1 wide, `Look` is the way from the eye, `Sun` that to the light, and
+`Ground(p)` is what the picture shows at another point. Numbers with these names count for the layer: `Size`, `Depth` in cm, `Direction` of the light,
+`Stay` in seconds (0 until the area is left) and `Most` (up to 320). It needs the depth of the scene, so anti-aliasing has to be off. `log.txt` says what
+ground the first hero walks on. A line `// Pictures: Boot print, Shoe print, Bare footprint` names three `[picture NAME]` sections of the mod,
+the soles of a right foot for each `Kind`, with the toes up. `Sole(p)` reads them: the grey of 51 is level snow (0), white is pressed down all
+the way (1), and black was pushed up (-0.25). Leave loops out of such a shader, as the compiler of the game can take for ever over those.
+Any shader that is not ready after 30 seconds is left out, so that the game starts without it; **Apply to game** tries it again. The mod *Footprints in the snow* is such a shader.
 
 A shader for water has a function `float4 water() : COLOR` instead of `main`. It can
 use `Place` (in the world), `Normal`, `Eye` (the way to the eye), `At` (on the
@@ -434,12 +487,20 @@ its end, with the colours from before they fade, and leaves the removal out. For
 thing what was found (*a broken thing: …*); send it along if pieces still go. The same
 switch is on the Launcher page.
 
+**Steady characters** (on the Launcher page). In the original game characters push each other away: somebody who walks shoves
+those who stand, and two who stand too close slide apart. A few cutscenes switch that off themselves, most do not, and then
+somebody is out of place or looks past the one they talk to. With this they do not touch each other while a cutscene plays.
+It also corrects two things that go wrong with several hundred pictures a second, where steps get so short that characters
+walk into each other. It comes on with the first change of the game program, and can be switched off.
+
 **View toggle unlocked** The game's first person key (F, or a click of the
 right stick; see the controls in the launcher) shows the world through the hero's
 eyes until you press it again, also in houses, in the next area and in fights. You walk, use things and
 talk as always, and look freely with the mouse or the right stick. It is the normal camera with its controls, only seen from the eyes. In a fight you see the weapon but not the hero. Ailish and Elco begin a fight in the first person view of the game itself; the key takes them out of it, and they fight as seen from behind, shooting where the camera looks once you have moved the mouse (with *Free camera
 control*) and else where they face. Outside of the game's first person they cannot
-change weapons; press the key, change, and press it again. Scenes look as always;
+change weapons; press the key, change, and press it again. Scenes look as always, and so do climbing and pushing,
+after which the view goes back to the eyes by itself (a climb begins as soon as the view is behind the hero).
+In a cutscene the script places the heroes and the game has its own camera, as if it had begun in third person; in a talk the hero turns to whom they talk to; and
 while an animation on a key plays, the view stays where it is. What Ailish can reveal by looking at it works in
 this view too, with the action key. With shaders on, `log.txt` in `SudekiMods\runtime`
 says when the view is shown, and if not, why (*first person: …*).
@@ -488,8 +549,12 @@ All three are on the Launcher page.
   With *Off*, only crashes of a game started with *Start Sudeki* are noted, with
   nothing but the error.
 - *Debug keys*, while in a level: F5 free camera (steered with a second
-  controller), F6 notes level and position, F7 slow, fast and normal speed, F8
+  controller), F6 the debug menu, F7 slow, fast and normal speed, F8
   pause, F11 wireframe. They call functions that are still in the program.
+- The debug menu shows the level, where you stand, the frames in a second and what the
+  other keys are set to. Each time it opens, the place is also noted for the Launcher page. When the
+  debug keys are off, F6 says so, and pressed again it turns them on until the game is closed.
+  This works while the runtime layer is in the game, as with any mod with shaders or textures.
 - If the game hangs without an error, or is closed by the Task Manager, there is
   no report.
 
@@ -561,6 +626,14 @@ one of those that come with this program, is added switched off too, and never r
 - When you share a mod: say what it changes, set single values where you can and not whole
   files, and remember that the name of the author, notes, and hidden data in pictures and
   sounds go with it.
+
+## Finding a mod
+
+The search on the **Mods** page looks at the names, authors and descriptions of your mods, and at everything
+they change: *accursed hitpoints* finds the mod that sets them for these monsters, and shows the place below its name. All the
+words have to fit. Next to it you can show only the mods that are switched on or off, or
+only those with sounds, textures, shaders and so on. While some are hidden, the arrows move a mod
+past the next one you see.
 
 ## Conflicts
 
